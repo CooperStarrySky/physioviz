@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The GFR Dial</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d2330; --muted:#6b7280; --line:#e3ded3;
+  --icf:#6c5ce7; --icf-soft:#e7e3ff; --ecf:#0aa5a5; --ecf-soft:#d7f4f2;
+  --na:#e0a800; --k:#8f7cf0; --water:#3b82f6; --accent:#e4572e;
+  --hypo:#2563eb; --hyper:#d9481f; --iso:#64748b; --sel:#1d2330;
+  --plasma:#fbd9d5; --wall:#c0392b; --rbc:#d9443a; --rbcpal:#f4aaa2;
+  --push:#2563eb; --push-soft:#dbe7ff; --pull:#c98a00; --pull-soft:#fbefc8;
+  --bs:#e8f0ff; --cap:#9aa3b2; --good:#2563eb; --bad:#b7791f;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+    --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+    --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+    --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+    --plasma:#4a1d24; --wall:#ff8a80; --rbc:#ef5350; --rbcpal:#8e2a27;
+    --push:#7cb2ff; --push-soft:#1c2c4a; --pull:#ffc933; --pull-soft:#3a3115;
+    --bs:#17243a; --cap:#5b6678; --good:#7cb2ff; --bad:#ffc933;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+  --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+  --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+  --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+  --plasma:#4a1d24; --wall:#ff8a80; --rbc:#ef5350; --rbcpal:#8e2a27;
+  --push:#7cb2ff; --push-soft:#1c2c4a; --pull:#ffc933; --pull-soft:#3a3115;
+  --bs:#17243a; --cap:#5b6678; --good:#7cb2ff; --bad:#ffc933;
+}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+header{padding:20px 20px 6px;max-width:1240px;margin:0 auto}
+@media(max-width:900px){header{padding:16px 16px 6px}}
+h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:4px;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:400px 1fr;gap:18px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px 16px 40px}}
+main>section{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.topt{max-width:1240px;margin:6px auto 0;padding:0 20px}
+@media(max-width:900px){.topt{padding:0 16px}}
+.topt button{flex:0 1 180px;min-height:40px}
+.tabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px;border-radius:9px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.stage svg{width:100%;height:auto;display:block}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{border:0;background:var(--accent);color:#fff;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.phase{font-size:13px;color:var(--muted);min-height:20px}
+#phase{font-size:14px;color:var(--ink);min-height:62px;margin-top:8px;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.read div{border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.read b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.read span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.read em{display:block;font-style:normal;font-size:12px;font-weight:600;min-height:17px}
+@media(max-width:560px){.read{grid-template-columns:repeat(2,1fr)}}
+.up{color:var(--good)} .down{color:var(--bad)} .flat{color:var(--muted)}
+.info h2{margin:2px 0 4px;font-size:18px}
+.info p{margin:6px 0}
+.sliders label{display:block;font-size:13px;font-weight:600;margin-top:10px}
+.sliders input[type=range]{width:100%;height:28px}
+.sliders .v{float:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.sliders .hint{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick button{font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer;min-height:40px}
+.quick button.on{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset}
+.qh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:12px}
+.halo{paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
+.themebtn{float:right;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:13px;min-height:40px}
+input[type=range]{accent-color:var(--accent)}
+.how{font-size:13px;color:var(--muted);margin:0 0 6px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:600;margin-top:12px;min-height:40px;cursor:pointer}
+.chk input{width:20px;height:20px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:700px){.charts{grid-template-columns:1fr}}
+.charts h3,.stage h3{margin:0 0 4px;font-size:14px}
+.qcard h2{margin:0 0 4px;font-size:17px}
+.qrow{display:grid;grid-template-columns:62px 1fr 1fr 1fr;gap:6px;align-items:center;margin-top:8px}
+.qrow .lab{font-weight:700;font-size:13px}
+.qrow button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;min-height:40px;cursor:pointer;font-weight:600;font-size:13px}
+.qrow button.pick{background:var(--ink);color:var(--bg)}
+.qrow button.right{outline:3px solid var(--good);outline-offset:-3px}
+.qrow .mark{grid-column:2/5;font-size:12.5px;margin-top:-2px}
+.score{font-size:13px;color:var(--muted);margin-top:10px}
+.whybox{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13.5px}
+</style>
+</head>
+<body>
+<header>
+  <button class="themebtn" id="theme" aria-label="Toggle dark mode">☾ Dark</button>
+  <h1>The GFR Dial</h1>
+  <div class="sub">Tighten or relax the two arterioles, change the pressures around the glomerulus, and watch renal plasma flow, GFR and filtration fraction respond, with the Starling forces drawn live.</div>
+</header>
+<nav class="tabs topt"><button id="tabExp" class="on">Explore</button><button id="tabQuiz">Predict first</button><button id="tabAuto">Autoregulation</button></nav>
+<main id="main">
+  <section>
+    <div class="card">
+      <div id="expPane" class="sliders">
+        <div class="qh" style="margin-top:0">Clinical presets</div>
+        <div class="quick" id="presetsClin"></div>
+        <div class="qh">Single changes</div>
+        <div class="quick" id="presetsOne"></div>
+        <div class="qh">Dials</div>
+        <label>Afferent arteriole tone <span class="v" id="raV"></span><input id="ra" type="range" min="0.5" max="2.5" step="0.05" value="1"><span class="hint">left = dilated, right = constricted</span></label>
+        <label>Efferent arteriole tone <span class="v" id="reV"></span><input id="re" type="range" min="0.5" max="5" step="0.05" value="1"><span class="hint">left = dilated, right = constricted</span></label>
+        <label>Mean arterial pressure <span class="v" id="mapV"></span><input id="map" type="range" min="40" max="200" step="1" value="100"></label>
+        <label>Plasma oncotic pressure <span class="v" id="piAV"></span><input id="piA" type="range" min="16" max="40" step="0.25" value="26.25"><span class="hint">set by plasma protein concentration</span></label>
+        <label>Bowman's space pressure <span class="v" id="pbsV"></span><input id="pbs" type="range" min="8" max="40" step="0.5" value="18"><span class="hint">rises when the urinary tract is blocked</span></label>
+        <label>Filtration coefficient, Kf <span class="v" id="kfV"></span><input id="kf" type="range" min="0.3" max="1.5" step="0.05" value="1"><span class="hint">surface area × permeability of the barrier</span></label>
+        <label class="chk"><input type="checkbox" id="auto" checked> Autoregulation on (myogenic + tubuloglomerular feedback)</label>
+        <div class="controls"><button class="btn ghost" id="reset">Reset to normal</button></div>
+      </div>
+
+      <div id="quizPane" hidden>
+        <div class="qcard" id="qcard"></div>
+        <div class="controls">
+          <button class="btn" id="qplay">▶ Check my picks</button>
+          <button class="btn ghost" id="qnext">Next scenario</button>
+        </div>
+        <div class="score" id="qscore"></div>
+      </div>
+
+      <div id="autoPane" class="sliders" hidden>
+        <p style="margin:0 0 6px">The kidney keeps GFR and renal blood flow nearly flat across a wide range of blood pressures by changing the <b>afferent</b> arteriole's tone. Pick a pressure change and watch the two reflexes catch it.</p>
+        <div class="quick" id="autoStories"></div>
+        <label>Mean arterial pressure <span class="v" id="map2V"></span><input id="map2" type="range" min="40" max="200" step="1" value="100"></label>
+        <label class="chk"><input type="checkbox" id="auto2" checked> Autoregulation on</label>
+        <div class="note">Myogenic response: stretch of the afferent wall opens calcium channels in its smooth muscle, so it constricts within seconds; less stretch lets it relax. Tubuloglomerular feedback: the macula densa senses NaCl arriving at the end of the thick ascending limb. More NaCl means ATP and adenosine, which constrict the afferent arteriole; less NaCl favors afferent dilation (prostaglandins) and renin release.</div>
+      </div>
+    </div>
+    <div class="card info" id="info" style="margin-top:14px"></div>
+  </section>
+
+  <section>
+    <div class="card stage">
+      <p class="how"><b>How to read this:</b> blood enters on the lower left through the afferent arteriole and leaves on the upper left through the efferent arteriole. Gold dots are plasma protein; watch them crowd together as water (blue dots) filters into Bowman's space and drains into the proximal tubule. Arteriole lumens narrow and widen with their tone.</p>
+      <svg id="glom" viewBox="0 0 720 380" role="img" aria-label="Glomerulus with afferent and efferent arterioles, Bowman's space and proximal tubule"></svg>
+      <div class="legend">
+        <span><i style="background:var(--na)"></i>plasma protein (holds water in)</span>
+        <span><i style="background:var(--water)"></i>filtered water</span>
+        <span>blue = pushes filtration · gold = opposes it</span>
+      </div>
+      <div class="controls">
+        <button class="btn" id="play">▶ Play</button>
+        <button class="btn ghost" id="replay">Replay</button>
+      </div>
+      <div id="phase" aria-live="polite"></div>
+      <div class="read">
+        <div><span>Renal plasma flow</span><b id="rRPF">650</b><em id="dRPF"></em></div>
+        <div><span>GFR</span><b id="rGFR">125</b><em id="dGFR"></em></div>
+        <div><span>Filtration fraction</span><b id="rFF">19%</b><em id="dFF"></em></div>
+        <div><span>Glomerular P (PGC)</span><b id="rPGC">60</b><em id="dPGC"></em></div>
+      </div>
+      <div class="note" id="extra"></div>
+    </div>
+
+    <div class="card stage" style="margin-top:14px">
+      <h3>Starling forces across the glomerular capillary</h3>
+      <svg id="star" viewBox="0 0 720 210" role="img" aria-label="Starling forces bar diagram"></svg>
+      <div class="charts">
+        <div><h3>Along the capillary</h3><svg id="prof" viewBox="0 0 340 210" role="img" aria-label="Oncotic pressure rising along the glomerular capillary"></svg>
+          <div class="note">Blue line: hydrostatic push (PGC − PBS), flat along the capillary. Gold curve: oncotic pressure, rising as water leaves and protein concentrates. The shaded gap is where filtration happens.</div></div>
+        <div><h3>GFR across blood pressures</h3><svg id="arc" viewBox="0 0 340 210" role="img" aria-label="GFR versus mean arterial pressure with and without autoregulation"></svg>
+          <div class="note">Solid blue: autoregulation working. Dashed gold: arterioles fixed at their tone. The dot is where you are now.</div></div>
+      </div>
+      <div class="note">Model simplifications: two arterioles plus a fixed venous segment in series; hematocrit 0.41; plasma protein follows the Landis-Pappenheimer curve and concentrates as water filters; oncotic pressure in Bowman's space taken as 0; no filtration below zero net pressure. Autoregulation is drawn as afferent tone only, fully holding glomerular pressure from about 80 to 180 mmHg and tapering outside it. Normal: MAP 100, PGC 60, PBS 18, average πGC 32, NFP 10, Kf about 12.5 mL/min/mmHg, RPF about 650, GFR 125 mL/min. Magnitudes are illustrative; the directions are the point.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+/*MODEL-START*/
+// ---------- quantitative model ----------
+const HCT=0.41, PVEN=4, MAP0=100, PGC0=60, RBF0=1100, GFR0=125, PBS0=18, PIA0=26.25, NSEG=48;
+const piOf=C=>2.1*C+0.16*C*C+0.009*C*C*C;            // Landis-Pappenheimer, C in g/dL, mmHg
+const cCache={};
+function cOf(pi){ if(cCache[pi]) return cCache[pi]; let lo=0,hi=25; for(let i=0;i<50;i++){const m=(lo+hi)/2; piOf(m)<pi?lo=m:hi=m;} return cCache[pi]=(lo+hi)/2; }
+const RA0=(MAP0-PGC0)/RBF0;                 // afferent: 100 -> 60 mmHg at 1100 mL/min blood
+const REV0=(PGC0-PVEN)/(RBF0-GFR0);         // efferent + venous: 60 -> 4 mmHg at the post-filtration blood flow
+const RV0=REV0*9/56, RE0=REV0-RV0;          // peritubular capillaries sit near 13 mmHg
+let KF=12.5;
+// one pass down the capillary: plasma flow falls as water filters, protein concentrates
+function filt(RPF,dP,C0,Kf,keep){
+  let Q=RPF, piSum=0, eq=false; const pis=keep?[]:null, qs=keep?[]:null;
+  for(let i=0;i<NSEG;i++){
+    const pi=piOf(C0*RPF/Q); piSum+=pi; let net=dP-pi; if(net<=0){net=0;eq=true;}
+    if(keep){pis.push(pi);qs.push(Q);}
+    Q-=Kf*net/NSEG; if(Q<RPF*0.03) Q=RPF*0.03;
+  }
+  return {gfr:RPF-Q, piMean:piSum/NSEG, piOut:piOf(C0*RPF/Q), Qend:Q, eq, pis, qs};
+}
+// autoregulation as an afferent multiplier: holds PGC from 80 to 180 mmHg, tapers outside
+// ref = the glomerular pressure these arterioles give at MAP 100; autoregulation holds it
+function kAuto(map,ref){ ref=ref==null?PGC0:ref; const den=Math.max(5,MAP0-ref), lin=m=>Math.max(0.15,(m-ref)/den);
+  if(map<80) return lin(80)*Math.pow(map/80,2); if(map>180) return lin(180)*(map/180); return lin(map); }
+const refCache={};
+function refPGC(s){ const key=[s.ra,s.re,s.piA,s.pbs,s.kf].map(v=>(+v).toFixed(4)).join(',');
+  if(refCache[key]==null) refCache[key]=solve(Object.assign({},s,{map:MAP0,auto:false,kHold:null})).PGC; return refCache[key]; }
+function kEff(s){ return s.auto ? (s.kHold!=null ? s.kHold : kAuto(s.map,refPGC(s))) : 1; }
+function solve(s,keep){
+  const Ra=RA0*s.ra*kEff(s), Rev=RE0*s.re+RV0, C0=cOf(s.piA), Kf=KF*s.kf;
+  let lo=PVEN, hi=s.map, P=0, Qa=0, f=null;
+  for(let i=0;i<44;i++){
+    P=(lo+hi)/2; Qa=(s.map-P)/Ra; f=filt(Qa*(1-HCT),P-s.pbs,C0,Kf,false);
+    const Qe=(P-PVEN)/Rev;                    // blood leaving through the efferent
+    if(Qa-f.gfr-Qe>0) lo=P; else hi=P;         // inflow must equal outflow + filtrate
+  }
+  const RPF=Qa*(1-HCT); f=filt(RPF,P-s.pbs,C0,Kf,!!keep);
+  return {PGC:P, RBF:Qa, RPF, GFR:f.gfr, FF:RPF>0?f.gfr/RPF:0, piMean:f.piMean, piIn:piOf(C0), piOut:f.piOut,
+          NFP:P-s.pbs-f.piMean, Kf, eq:f.eq, pis:f.pis, qs:f.qs, Qend:f.Qend, k:kEff(s)};
+}
+// calibrate Kf so the normal kidney filters 125 mL/min
+(function(){let lo=2,hi=60; for(let i=0;i<60;i++){KF=(lo+hi)/2; const r=solve({map:100,ra:1,re:1,piA:PIA0,pbs:PBS0,kf:1,auto:false}); r.GFR<GFR0?lo=KF:hi=KF;} for(const k in refCache) delete refCache[k];})();
+const N0={map:100,ra:1,re:1,piA:PIA0,pbs:PBS0,kf:1,auto:true,kHold:null};
+const BASE=solve(N0);
+function dirOf(a,b){ const r=(b-a)/Math.max(1e-9,Math.abs(a)); return Math.abs(r)<0.05?0:(r>0?1:-1); }
+const merge=(a,b)=>Object.assign({},a,b);
+
+// ---------- scenarios (cumulative steps from normal) ----------
+const VOLCAP='<b>Volume loss</b> (vomiting, diarrhea, bleeding or over-diuresis): MAP falls to 85 and glomerular pressure and GFR sag. <i>Autoregulation is switched off in this story so each signal shows on its own; the afferent dilation in the next step stands in for the myogenic and macula densa response plus prostaglandins.</i>';
+const COMPCAP='<b>The kidney defends GFR:</b> the afferent arteriole <b>dilates</b> (reduced stretch, low NaCl at the macula densa, prostaglandins), and angiotensin II <b>constricts the efferent</b>. Glomerular pressure is propped back up, so GFR recovers while plasma flow stays low: FF rises.';
+const PRESETS=[
+ {id:'nsaid',grp:'clin',name:'NSAID, low volume',steps:[
+   {set:{map:85,auto:false},cap:VOLCAP},
+   {set:{ra:0.75,re:1.5},cap:COMPCAP},
+   {set:{ra:0.9},cap:'<b>NSAID blocks prostaglandin synthesis:</b> the afferent loses the prostaglandin share of its dilation, so less blood reaches the glomerulus and glomerular pressure slips. GFR, which is very sensitive to that pressure, falls.'}],
+  info:'<h2>NSAIDs</h2><p>Prostaglandins keep the afferent arteriole open when perfusion is low. In a healthy, well-hydrated person they matter little, which is why NSAIDs are usually safe. When volume is low, GFR leans on them, and blocking them constricts the afferent: RPF and GFR both fall.</p><p>Calcineurin inhibitors (cyclosporine, tacrolimus) hit the same arteriole by constricting it.</p><p class="note">AKI tie-in: this is prerenal injury. The tubules are healthy and avidly reabsorbing sodium, so FENa is typically below 1%. Treatment is restoring perfusion and stopping the offending drug.</p>'},
+ {id:'acei',grp:'clin',name:'ACE inhibitor / ARB, low volume',steps:[
+   {set:{map:85,auto:false},cap:VOLCAP},
+   {set:{ra:0.75,re:1.5},cap:COMPCAP},
+   {set:{re:1},cap:'<b>ACE inhibitor or ARB removes angiotensin II\'s efferent tone:</b> blood runs off through the efferent easily, so glomerular pressure falls. RPF rises, GFR falls, and FF falls.'}],
+  info:'<h2>ACE inhibitors and ARBs</h2><p>At modest levels angiotensin II constricts the efferent arteriole more than the afferent, which holds glomerular pressure up when perfusion is low. Remove it and the efferent relaxes: plasma flow goes up, but glomerular pressure and GFR come down, so FF falls. A rise in creatinine after starting one of these drugs in a volume-depleted patient is this mechanism.</p><p class="note">AKI tie-in: prerenal. FENa is typically below 1%. Hold the antihypertensive and restore volume.</p>'},
+ {id:'triple',grp:'clin',name:'NSAID + ACEi + diuretic',steps:[
+   {set:{map:85,auto:false},cap:'<b>A diuretic plus poor intake leaves the patient volume depleted:</b> MAP falls to 85 and GFR sags. <i>Autoregulation is switched off in this story so each signal shows on its own.</i>'},
+   {set:{ra:0.75,re:1.5},cap:COMPCAP},
+   {set:{ra:0.9,re:1},cap:'<b>Add an NSAID and an ACE inhibitor:</b> both defenses are gone at once. The afferent loses its prostaglandin dilation and the efferent loses its angiotensin II tone, so glomerular pressure drops and GFR falls hard.'}],
+  info:'<h2>The "triple whammy"</h2><p>Diuretic, ACE inhibitor or ARB, and NSAID together. The diuretic lowers effective volume, then the two drugs remove both arms of the kidney\'s defense: afferent dilation (prostaglandins) and efferent constriction (angiotensin II). GFR is left at the mercy of a low blood pressure.</p><p class="note">AKI tie-in: prerenal; FENa is usually below 1% unless a diuretic is still acting, since diuretics falsely raise urine sodium. Stop the diuretic, the antihypertensive and the NSAID, and restore volume.</p>'},
+ {id:'hemo',grp:'clin',name:'Hemorrhage: Ang II, sympathetics',steps:[
+   {set:{map:85,auto:false},cap:'<b>Bleeding lowers MAP to 85:</b> glomerular pressure and GFR sag. <i>Autoregulation is switched off in this story so each signal shows on its own.</i>'},
+   {set:{ra:0.75,re:1.5},cap:'<b>Moderate angiotensin II tightens the efferent more than the afferent</b>, and prostaglandins relax the afferent. GFR is largely rescued; RPF stays low, so FF rises.'},
+   {set:{map:65,ra:0.95,re:1.9},cap:'<b>Severe bleed, MAP 65:</b> strong sympathetic firing (α1) and high angiotensin II now constrict <b>both</b> arterioles. Renal plasma flow collapses and GFR falls with it. Blood is being diverted to the heart and brain.'}],
+  info:'<h2>Angiotensin II and the sympathetic system</h2><p>Mild to moderate sympathetic tone barely changes renal resistance. At modest levels angiotensin II prefers the efferent arteriole and protects GFR. When pressure falls a lot (MAP below about 65), strong sympathetic activity and high angiotensin II constrict both arterioles, and RBF and GFR both drop.</p><p class="note">AKI tie-in: prerenal, from true low blood volume. FENa below 1% while the tubules are intact; if hypoperfusion lasts, ischemic tubular injury can follow.</p>'},
+ {id:'sepsis',grp:'clin',name:'Sepsis, MAP 55',steps:[
+   {set:{map:55},cap:'<b>Septic shock drops MAP to 55.</b> Autoregulation dilates the afferent as far as it can, but this pressure is well below its range, so glomerular pressure, RPF and GFR all fall.'}],
+  info:'<h2>Sepsis and low MAP</h2><p>Autoregulation can only buffer pressure changes within its range. Below it, the afferent is already about as open as it gets, so GFR follows blood pressure down.</p><p class="note">AKI tie-in: prerenal at first, with FENa below 1%. If hypoperfusion persists, tubular cells die (ischemic acute tubular necrosis); then the damaged tubules cannot hold sodium and FENa rises above 2%. Sepsis is also on the list of causes of tubular necrosis itself.</p>'},
+ {id:'myeloma',grp:'clin',name:'Hyperproteinemia (myeloma)',steps:[
+   {set:{piA:33},cap:'<b>Plasma protein rises</b> (for example a large paraprotein): oncotic pressure in the glomerular capillary is higher from the first millimeter, so it holds more water in. GFR falls, plasma flow is about the same, so FF falls.'}],
+  info:'<h2>Raised plasma protein</h2><p>Oncotic pressure in the glomerular capillary is set by the plasma oncotic pressure coming in and by how much is filtered along the way. Start higher and filtration stalls sooner: GFR and FF fall, RPF barely moves.</p><p class="note">The arteriole circuit does not care about protein, so RPF is nearly unchanged. (In this model it drifts by a few percent, under the 5% this page counts as a change.)</p>'},
+ {id:'stone',grp:'clin',name:'Ureteral stone',steps:[
+   {set:{pbs:28},cap:'<b>A stone blocks the ureter:</b> urine backs up and pressure in Bowman\'s space rises, pushing back against filtration. GFR falls; plasma flow is about the same, so FF falls.'}],
+  info:'<h2>Obstruction raises Bowman\'s space pressure</h2><p>PBS is not how the kidney regulates GFR day to day, but a blocked urinary tract (stone, enlarged prostate, tumor, a blocked Foley) transmits pressure back up the tubule into Bowman\'s space, which directly opposes filtration.</p><p class="note">AKI tie-in: post-renal. FENa is not useful in obstruction; ultrasound looking for hydronephrosis makes the diagnosis.</p>'},
+ {id:'lowkf',grp:'clin',name:'Low Kf (diabetes, HTN)',steps:[
+   {set:{kf:0.6},cap:'<b>Less filtering surface or a thicker barrier:</b> fewer working capillaries, or a basement membrane thickened by uncontrolled hypertension or type 2 diabetes. Same pressures, smaller Kf, so GFR falls and FF falls.'}],
+  info:'<h2>Filtration coefficient</h2><p>Kf is permeability times surface area. It is not a day-to-day regulator; it falls when glomeruli are lost or the barrier thickens.</p>'},
+ {id:'aff-c',grp:'one',name:'Afferent constriction',steps:[{set:{ra:1.25},cap:'<b>Afferent arteriole constricts:</b> more resistance before the glomerulus, so less blood enters (RPF down) and less pressure reaches the capillaries (PGC down). GFR falls.'}],
+  info:'<h2>Afferent constriction</h2><p>RBF down, PGC down, GFR down. Examples: strong sympathetic tone, NSAIDs when prostaglandins were holding the afferent open, adenosine from tubuloglomerular feedback.</p><p class="note">FF: review books often list it as unchanged because RPF and GFR fall together. With the normal net filtration pressure only 10 mmHg, GFR is far more sensitive to PGC than RPF is, so in this model GFR falls faster and FF drifts down. The contrast to remember: afferent changes move RPF and GFR the same way; efferent changes move them in opposite directions.</p>'},
+ {id:'aff-d',grp:'one',name:'Afferent dilation',steps:[{set:{ra:0.85},cap:'<b>Afferent arteriole dilates:</b> more blood and more pressure reach the glomerulus. RPF, PGC and GFR all rise.'}],
+  info:'<h2>Afferent dilation</h2><p>RBF up, PGC up, GFR up. Examples: prostaglandins, low NaCl at the macula densa, natriuretic peptides.</p><p class="note">FF: review books often call it unchanged because RPF and GFR rise together. In this model GFR rises faster (it is very sensitive to PGC), so FF drifts up. The contrast to remember: afferent changes move RPF and GFR the same way; efferent changes move them in opposite directions.</p>'},
+ {id:'eff-c',grp:'one',name:'Efferent constriction',steps:[{set:{re:1.6},cap:'<b>Efferent arteriole constricts:</b> blood backs up in the glomerulus, so PGC rises and GFR rises modestly. Less blood gets through, so RPF falls, and a bigger share of the plasma is filtered: FF rises.'}],
+  info:'<h2>Moderate efferent constriction</h2><p>RBF down, PGC up, GFR up (or maintained), FF up. This is angiotensin II\'s main move at modest levels.</p>'},
+ {id:'eff-s',grp:'one',name:'Efferent: moderate to severe',steps:[
+   {set:{re:1.8},cap:'<b>Moderate efferent constriction:</b> PGC up, GFR up, RPF down, FF up.'},
+   {set:{re:4.5},cap:'<b>Now severe:</b> RPF keeps falling. So much of the little plasma flow is filtered that protein concentrates fast and oncotic pressure climbs along the capillary until it nearly cancels the push. GFR comes back <b>down</b> even though PGC is higher still.'}],
+  info:'<h2>Too much efferent tone</h2><p>GFR peaks at about twice normal efferent resistance in this model. Past that, the rise in PGC is outweighed by the rise in capillary oncotic pressure (high FF), and GFR falls. Watch the gold curve in "Along the capillary" bend up to meet the blue line.</p>'},
+ {id:'eff-d',grp:'one',name:'Efferent dilation',steps:[{set:{re:0.6},cap:'<b>Efferent arteriole dilates:</b> blood runs off easily, so PGC falls and GFR falls. More blood flows through (RPF up), and a smaller share of it is filtered: FF falls.'}],
+  info:'<h2>Efferent dilation</h2><p>RBF up, PGC down, GFR down, FF down. Losing angiotensin II tone (ACE inhibitor, ARB) works this way.</p>'},
+ {id:'pi-up',grp:'one',name:'Raise plasma protein',steps:[{set:{piA:33},cap:'<b>Plasma oncotic pressure rises:</b> more pull holding water in the capillary. GFR down, FF down, RPF about the same.'}],
+  info:'<h2>Plasma oncotic pressure up</h2><p>GFR down, FF down. The reverse (low plasma protein) raises GFR in this simple model.</p>'},
+ {id:'pbs-up',grp:'one',name:'Raise Bowman\'s pressure',steps:[{set:{pbs:28},cap:'<b>Bowman\'s space pressure rises:</b> more back-pressure against filtration. GFR down, FF down, RPF about the same.'}],
+  info:'<h2>Bowman\'s space pressure up</h2><p>GFR down, FF down. Clinically this is urinary tract obstruction.</p>'}
+];
+function stateAfter(steps,n){ let s=merge(N0,{}); for(let i=0;i<n;i++) s=merge(s,steps[i].set); return s; }
+const P=id=>PRESETS.find(p=>p.id===id);
+// Predict-first scenarios: start state, end state, which variables to ask
+const QUIZ=[
+ {pid:'aff-c',title:'The afferent arteriole constricts',ask:['RPF','GFR','PGC']},
+ {pid:'aff-d',title:'The afferent arteriole dilates',ask:['RPF','GFR','PGC']},
+ {pid:'eff-c',title:'The efferent arteriole constricts (moderately)',ask:['RPF','GFR','FF']},
+ {pid:'eff-d',title:'The efferent arteriole dilates',ask:['RPF','GFR','FF']},
+ {pid:'pi-up',title:'Plasma protein concentration rises',ask:['RPF','GFR','FF']},
+ {pid:'stone',title:'A stone obstructs the ureter',ask:['RPF','GFR','FF']},
+ {pid:'nsaid',title:'A volume-depleted patient whose kidney is compensating takes ibuprofen',ask:['RPF','GFR'],ctx:'Starting point: volume depleted (MAP 85, autoregulation set aside), with the kidney compensating: afferent dilated, efferent constricted by angiotensin II. GFR is near normal, RPF is low, FF is high.'},
+ {pid:'acei',title:'A volume-depleted patient whose kidney is compensating starts lisinopril',ask:['RPF','GFR','FF'],ctx:'Starting point: volume depleted (MAP 85, autoregulation set aside), with the kidney compensating: afferent dilated, efferent constricted by angiotensin II. GFR is near normal, RPF is low, FF is high.'},
+ {pid:'eff-s',title:'Efferent constriction goes from moderate to severe',ask:['RPF','GFR','FF'],ctx:'Starting point: efferent arteriole moderately constricted (tone ×1.8), GFR above normal.'},
+ {pid:'lowkf',title:'Years of uncontrolled diabetes thicken the glomerular basement membrane',ask:['GFR','FF']},
+ {pid:'sepsis',title:'Septic shock drops MAP from 100 to 55 (autoregulation intact)',ask:['RPF','GFR']},
+ {pid:'ar-up',title:'MAP rises from 100 to 150 and autoregulation has time to act',ask:['RPF','GFR']}
+];
+const AUTOUP={id:'ar-up',steps:[{set:{map:150},cap:'MAP 150; autoregulation has acted, so the afferent has constricted to match.'}]};
+function quizStates(q){
+  const p=q.pid==='ar-up'?AUTOUP:P(q.pid), n=p.steps.length;
+  return {p, start:stateAfter(p.steps,n-1), end:stateAfter(p.steps,n), steps:p.steps.slice(n-1)};
+}
+function quizKey(q){ const {start,end}=quizStates(q), a=solve(start), b=solve(end), k={}; for(const v of q.ask) k[v]=dirOf(a[v],b[v]); return k; }
+/*MODEL-END*/
+
+// ---------- drawing helpers ----------
+const NS='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=(v,d=0)=>(+v).toFixed(d);
+
+// ---------- glomerulus diagram ----------
+const G=document.getElementById('glom');
+const CX=410, CY=190, RCAP=150;
+const AFF='M-10 266 C 110 266, 200 246, 262 214';
+const TUFT='M262 214 C 320 310, 450 310, 440 245 C 432 205, 345 222, 352 195 C 360 168, 535 255, 530 190 C 526 130, 362 215, 352 178 C 344 150, 452 70, 440 135 C 432 168, 320 160, 262 166';
+const EFF='M262 166 C 200 134, 110 114, -10 114';
+const TUB='M558 190 C 610 190, 610 262, 660 262 C 700 262, 700 214, 740 214';
+el('rect',{x:0,y:0,width:720,height:380,fill:'transparent'},G);
+// proximal tubule
+el('path',{d:TUB,fill:'none',stroke:'var(--cap)','stroke-width':30,'stroke-linecap':'round'},G);
+const tubLumen=el('path',{d:TUB,fill:'none',stroke:'var(--bs)','stroke-width':20,'stroke-linecap':'round'},G);
+// Bowman's capsule
+el('circle',{cx:CX,cy:CY,r:RCAP+7,fill:'var(--cap)'},G);
+const bsFill=el('circle',{cx:CX,cy:CY,r:RCAP,fill:'var(--bs)'},G);
+const bsPress=el('circle',{cx:CX,cy:CY,r:RCAP,fill:'var(--pull)',opacity:0},G);
+el('rect',{x:546,y:178,width:24,height:24,fill:'var(--bs)'},G);
+// arterioles: thick wall, variable lumen
+const affWall=el('path',{d:AFF,fill:'none',stroke:'var(--wall)','stroke-width':40,opacity:.55,'stroke-linecap':'butt'},G);
+const affLum=el('path',{d:AFF,fill:'none',stroke:'var(--plasma)','stroke-width':26,'stroke-linecap':'butt'},G);
+const effWall=el('path',{d:EFF,fill:'none',stroke:'var(--wall)','stroke-width':40,opacity:.55,'stroke-linecap':'butt'},G);
+const effLum=el('path',{d:EFF,fill:'none',stroke:'var(--plasma)','stroke-width':26,'stroke-linecap':'butt'},G);
+// capillary tuft
+el('path',{d:TUFT,fill:'none',stroke:'var(--cap)','stroke-width':22,'stroke-linecap':'round','stroke-linejoin':'round'},G);
+el('path',{d:TUFT,fill:'none',stroke:'var(--plasma)','stroke-width':16,'stroke-linecap':'round','stroke-linejoin':'round'},G);
+const pLayer=el('g',{},G), wLayer=el('g',{},G);
+const flowPath=el('path',{d:AFF+' '+TUFT.replace(/^M262 214/,'')+' '+EFF.replace(/^M262 166/,''),fill:'none',stroke:'none'},G);
+const lenA=el('path',{d:AFF},null), lenT=el('path',{d:TUFT},null), lenE=el('path',{d:EFF},null);
+G.appendChild(lenA);G.appendChild(lenT);G.appendChild(lenE);
+[lenA,lenT,lenE].forEach(p=>{p.setAttribute('fill','none');p.setAttribute('stroke','none');});
+const LA=lenA.getTotalLength(), LT=lenT.getTotalLength(), LE=lenE.getTotalLength(), LTOT=flowPath.getTotalLength();
+const tubPath=el('path',{d:TUB,fill:'none',stroke:'none'},G), LTUB=tubPath.getTotalLength();
+// labels
+const L=(x,y,t,a={})=>{const e=el('text',Object.assign({x,y,'font-size':12.5,fill:'var(--ink)',class:'halo'},a),G);e.textContent=t;return e;};
+const tAff=L(8,300,'Afferent arteriole',{'font-weight':700});
+const tAffV=L(8,316,'',{fill:'var(--muted)','font-size':12});
+const tEff=L(8,60,'Efferent arteriole',{'font-weight':700});
+const tEffV=L(8,76,'',{fill:'var(--muted)','font-size':12});
+L(CX,28,"Bowman's space",{'text-anchor':'middle','font-weight':700});
+const tPBS=L(CX,360,'',{'text-anchor':'middle','font-weight':700,fill:'var(--pull)'});
+L(640,300,'Proximal tubule',{'text-anchor':'middle','font-weight':700});
+const tStone=L(640,316,'',{'text-anchor':'middle','font-size':12,fill:'var(--pull)'});
+const tPGC=L(398,206,'',{'text-anchor':'middle','font-weight':800,fill:'var(--push)','font-size':14});
+const tPiIn=L(250,250,'',{'text-anchor':'end','font-size':12,fill:'var(--pull)','font-weight':700});
+const tPiOut=L(250,140,'',{'text-anchor':'end','font-size':12,fill:'var(--pull)','font-weight':700});
+const tRBF=L(8,332,'',{'font-size':12,fill:'var(--muted)'});
+
+let prot=[], water=[], lastT=performance.now(), protAcc=0, watAcc=0, R=BASE;
+function tuftFrac(s){ return Math.min(NSEG-1,Math.max(0,Math.floor((s-LA)/LT*NSEG))); }
+function speedAt(s){
+  const base=95, r=R;
+  if(s<LA) return base*Math.max(0.12,r.RPF/BASE.RPF);
+  if(s<LA+LT) return base*Math.max(0.08,(r.qs?r.qs[tuftFrac(s)]:r.RPF)/BASE.RPF);
+  return base*Math.max(0.08,r.Qend/BASE.RPF);
+}
+function stepParticles(dt){
+  if(reduced) return;
+  dt=Math.min(dt,0.05);
+  protAcc+=dt*9*R.RPF/BASE.RPF;
+  while(protAcc>=1){protAcc-=1; prot.push({s:0,j:(Math.random()-.5)*8,e:el('circle',{r:2.6,fill:'var(--na)'},pLayer)});}
+  prot=prot.filter(p=>{p.s+=speedAt(p.s)*dt; if(p.s>=LTOT){p.e.remove();return false;}
+    const q=flowPath.getPointAtLength(p.s); p.e.setAttribute('cx',(q.x).toFixed(1)); p.e.setAttribute('cy',(q.y+p.j*(p.s<LA||p.s>LA+LT?1:0.5)).toFixed(1)); return true;});
+  // filtrate: born where net filtration pressure is highest
+  watAcc+=dt*7*R.GFR/GFR0;
+  while(watAcc>=1&&R.pis){watAcc-=1;
+    const dP=R.PGC-(+S.pbs); const w=R.pis.map(pi=>Math.max(0,dP-pi)); const tot=w.reduce((a,b)=>a+b,0); if(tot<=0) break;
+    let r=Math.random()*tot, i=0; while(i<w.length-1&&(r-=w[i])>0) i++;
+    const q=lenT.getPointAtLength((i+Math.random())/NSEG*LT);
+    let ang=Math.atan2(q.y-CY,q.x-CX); const rr=RCAP-8-Math.random()*16;
+    water.push({x0:q.x,y0:q.y,x1:CX+rr*Math.cos(ang),y1:CY+rr*Math.sin(ang),ang,rr,t:0,ph:0,e:el('circle',{r:2.4,fill:'var(--water)'},wLayer)});
+  }
+  water=water.filter(w=>{w.t+=dt; let x,y;
+    if(w.ph===0){const k=Math.min(1,w.t/0.7); x=w.x0+(w.x1-w.x0)*k; y=w.y0+(w.y1-w.y0)*k; if(k>=1){w.ph=1;w.t=0;}}
+    if(w.ph===1){let a=w.ang; const dA=-a; const k=Math.min(1,w.t/(0.4+Math.abs(dA)*0.35)); a=w.ang+dA*k; x=CX+w.rr*Math.cos(a); y=CY+w.rr*Math.sin(a); if(k>=1){w.ph=2;w.t=0;w.sx=x;w.sy=y;}}
+    if(w.ph===2){const k=Math.min(1,w.t/0.35); x=w.sx+(558-w.sx)*k; y=w.sy+(190-w.sy)*k; if(k>=1){w.ph=3;w.t=0;}}
+    if(w.ph===3){const L2=w.t*110*Math.max(0.3,R.GFR/GFR0); if(L2>=LTUB){w.e.remove();return false;} const q=tubPath.getPointAtLength(L2); x=q.x; y=q.y+(Math.random()-.5)*2;}
+    w.e.setAttribute('cx',x.toFixed(1)); w.e.setAttribute('cy',y.toFixed(1)); return true;});
+}
+function lumen(mult){ return Math.max(4,Math.min(38,26*Math.pow(mult,-0.8))); }
+function drawGlom(s,r){
+  const ka=s.ra*r.k;
+  affLum.setAttribute('stroke-width',lumen(ka).toFixed(1));
+  effLum.setAttribute('stroke-width',lumen(s.re).toFixed(1));
+  tAffV.textContent=`tone ×${fmt(ka,2)}${s.auto&&Math.abs(r.k-1)>0.02?` (you ×${fmt(s.ra,2)}, autoreg ×${fmt(r.k,2)})`:''}`;
+  tEffV.textContent=`tone ×${fmt(s.re,2)} · plasma out ${fmt(r.Qend)} mL/min`;
+  tRBF.textContent=`plasma in ${fmt(r.RPF)} mL/min`;
+  tPGC.textContent=`PGC ${fmt(r.PGC)} mmHg`;
+  tPBS.textContent=`PBS ${fmt(s.pbs)} mmHg`;
+  bsPress.setAttribute('opacity',Math.max(0,Math.min(0.35,(s.pbs-18)/60)).toFixed(2));
+  tPiIn.textContent=`π in ${fmt(r.piIn)}`; tPiOut.textContent=`π out ${fmt(r.piOut)}`;
+  tStone.textContent=s.pbs>23?'back-pressure from obstruction':'';
+}
+
+// ---------- Starling bars ----------
+const ST=document.getElementById('star');
+const SX0=230, SK=4.6;
+const pat=el('pattern',{id:'hatch',width:7,height:7,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},el('defs',{},ST));
+el('rect',{width:7,height:7,fill:'var(--pull-soft)'},pat); el('line',{x1:0,y1:0,x2:0,y2:7,stroke:'var(--pull)','stroke-width':3},pat);
+const rows=[
+  {k:'PGC',lab:'PGC, capillary pressure',sub:'pushes water out',fill:'var(--push-soft)',stroke:'var(--push)'},
+  {k:'PBS',lab:"PBS, Bowman's pressure",sub:'pushes back',fill:'var(--pull-soft)',stroke:'var(--pull)'},
+  {k:'PI',lab:'πGC, oncotic (average)',sub:'pulls water in',fill:'url(#hatch)',stroke:'var(--pull)'},
+  {k:'NFP',lab:'Net filtration pressure',sub:'PGC − PBS − πGC',fill:'var(--push)',stroke:'var(--push)'}
+];
+rows.forEach((w,i)=>{const y=12+i*40;
+  const t=el('text',{x:0,y:y+15,'font-size':12.5,'font-weight':700,fill:'var(--ink)'},ST); t.textContent=w.lab;
+  const t2=el('text',{x:0,y:y+29,'font-size':11,fill:'var(--muted)'},ST); t2.textContent=w.sub;
+  w.bar=el('rect',{x:SX0,y:y+4,height:24,rx:4,fill:w.fill,stroke:w.stroke,'stroke-width':1.5},ST);
+  w.norm=el('line',{y1:y,y2:y+32,stroke:'var(--muted)','stroke-dasharray':'3 3'},ST);
+  w.val=el('text',{y:y+21,'font-size':13,'font-weight':700,fill:'var(--ink)'},ST);
+});
+el('line',{x1:SX0,y1:8,x2:SX0,y2:170,stroke:'var(--muted)'},ST);
+const starEq=el('text',{x:0,y:196,'font-size':13,fill:'var(--ink)','font-weight':600},ST);
+const starTag=el('text',{x:720,y:196,'font-size':12,fill:'var(--muted)','text-anchor':'end'},ST);
+const NORMV={PGC:BASE.PGC,PBS:PBS0,PI:BASE.piMean,NFP:BASE.NFP};
+function drawStar(s,r){
+  const v={PGC:r.PGC,PBS:+s.pbs,PI:r.piMean,NFP:r.NFP};
+  rows.forEach(w=>{const x=Math.max(0,v[w.k])*SK; w.bar.setAttribute('width',Math.max(1,x).toFixed(1));
+    w.norm.setAttribute('x1',SX0+NORMV[w.k]*SK); w.norm.setAttribute('x2',SX0+NORMV[w.k]*SK);
+    w.val.setAttribute('x',SX0+x+8); w.val.textContent=fmt(v[w.k],1)+' mmHg';});
+  starEq.textContent=`GFR = Kf × NFP = ${fmt(r.Kf,1)} × ${fmt(r.NFP,1)} = ${fmt(r.GFR)} mL/min`;
+  starTag.textContent='dashed tick = normal';
+}
+
+// ---------- profile chart ----------
+const PR=document.getElementById('prof');
+const px0=34, px1=330, py0=176, py1=12, pyMax=90;
+const PY=v=>py0-(Math.min(pyMax,v)/pyMax)*(py0-py1), PX=f=>px0+f*(px1-px0);
+el('line',{x1:px0,y1:py0,x2:px1,y2:py0,stroke:'var(--muted)'},PR); el('line',{x1:px0,y1:py0,x2:px0,y2:py1,stroke:'var(--muted)'},PR);
+for(const v of [0,30,60,90]){const t=el('text',{x:px0-5,y:PY(v)+4,'font-size':10,fill:'var(--muted)','text-anchor':'end'},PR);t.textContent=v;}
+el('text',{x:px0,y:194,'font-size':10.5,fill:'var(--muted)'},PR).textContent='afferent end';
+el('text',{x:px1,y:194,'font-size':10.5,fill:'var(--muted)','text-anchor':'end'},PR).textContent='efferent end';
+el('text',{x:182,y:206,'font-size':10.5,fill:'var(--muted)','text-anchor':'middle'},PR).textContent='mmHg along the glomerular capillary';
+const prFill=el('path',{fill:'var(--push-soft)',stroke:'none'},PR);
+const prDP=el('line',{stroke:'var(--push)','stroke-width':2.5},PR);
+const prPi=el('path',{fill:'none',stroke:'var(--pull)','stroke-width':2.5},PR);
+const prLab1=el('text',{'font-size':11,'font-weight':700,fill:'var(--push)',class:'halo'},PR);
+const prLab2=el('text',{'font-size':11,'font-weight':700,fill:'var(--pull)',class:'halo'},PR);
+const prEq=el('text',{x:px1,y:py1+10,'font-size':11,'font-weight':700,fill:'var(--ink)','text-anchor':'end',class:'halo'},PR);
+function drawProf(s,r){
+  if(!r.pis) return;
+  const dP=r.PGC-s.pbs, n=r.pis.length; let d=`M${PX(0)} ${PY(Math.max(0,dP))}`, pi='';
+  for(let i=0;i<n;i++){const f=(i+.5)/n; pi+=(i?'L':'M')+PX(f).toFixed(1)+' '+PY(r.pis[i]).toFixed(1);}
+  for(let i=0;i<n;i++){const f=(i+.5)/n; d+=` L${PX(f).toFixed(1)} ${PY(Math.max(0,dP)).toFixed(1)}`;}
+  for(let i=n-1;i>=0;i--){const f=(i+.5)/n; d+=` L${PX(f).toFixed(1)} ${PY(Math.min(Math.max(0,dP),r.pis[i])).toFixed(1)}`;}
+  prFill.setAttribute('d',d+'Z');
+  prDP.setAttribute('x1',PX(0));prDP.setAttribute('x2',PX(1));prDP.setAttribute('y1',PY(Math.max(0,dP)));prDP.setAttribute('y2',PY(Math.max(0,dP)));
+  prPi.setAttribute('d',pi);
+  prLab1.setAttribute('x',PX(0.03)); prLab1.setAttribute('y',PY(Math.max(0,dP))-6); prLab1.textContent=`push (PGC − PBS) ${fmt(dP)}`;
+  prLab2.setAttribute('x',PX(0.03)); prLab2.setAttribute('y',Math.min(py0-4,PY(r.pis[0])+16)); prLab2.textContent=`oncotic π ${fmt(r.pis[0])} → ${fmt(r.piOut)}`;
+  prEq.textContent=r.eq?'filtration equilibrium reached':'';
+}
+
+// ---------- autoregulation curve ----------
+const AR=document.getElementById('arc');
+const ax0=38, ax1=330, ay0=176, ay1=12, gMax=250;
+const AX=m=>ax0+(m-40)/160*(ax1-ax0), AY=g=>ay0-Math.min(gMax,g)/gMax*(ay0-ay1);
+el('rect',{x:AX(80),y:ay1,width:AX(180)-AX(80),height:ay0-ay1,fill:'var(--push-soft)',opacity:.6},AR);
+el('text',{x:(AX(80)+AX(180))/2,y:ay1+12,'font-size':10.5,fill:'var(--push)','text-anchor':'middle','font-weight':700},AR).textContent='autoregulatory range ≈ 80–180';
+el('line',{x1:ax0,y1:ay0,x2:ax1,y2:ay0,stroke:'var(--muted)'},AR); el('line',{x1:ax0,y1:ay0,x2:ax0,y2:ay1,stroke:'var(--muted)'},AR);
+for(const m of [40,80,120,160,200]){const t=el('text',{x:AX(m),y:ay0+14,'font-size':10,fill:'var(--muted)','text-anchor':'middle'},AR);t.textContent=m;}
+for(const g of [0,125,250]){const t=el('text',{x:ax0-5,y:AY(g)+4,'font-size':10,fill:'var(--muted)','text-anchor':'end'},AR);t.textContent=g;}
+el('text',{x:(ax0+ax1)/2,y:206,'font-size':10.5,fill:'var(--muted)','text-anchor':'middle'},AR).textContent='mean arterial pressure (mmHg) · GFR in mL/min';
+const arOff=el('path',{fill:'none',stroke:'var(--pull)','stroke-width':2,'stroke-dasharray':'5 4'},AR);
+const arOn=el('path',{fill:'none',stroke:'var(--push)','stroke-width':2.5},AR);
+const arDot=el('circle',{r:6,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':2},AR);
+let arKey='';
+function drawArc(s,r){
+  const key=[s.ra,s.re,s.piA,s.pbs,s.kf].map(v=>(+v).toFixed(3)).join(',');
+  if(key!==arKey){arKey=key; let on='',off='';
+    for(let m=40;m<=200;m+=4){const a=solve(merge(s,{map:m,auto:true,kHold:null})), b=solve(merge(s,{map:m,auto:false,kHold:null}));
+      on+=(m===40?'M':'L')+AX(m).toFixed(1)+' '+AY(a.GFR).toFixed(1); off+=(m===40?'M':'L')+AX(m).toFixed(1)+' '+AY(b.GFR).toFixed(1);}
+    arOn.setAttribute('d',on); arOff.setAttribute('d',off);}
+  arDot.setAttribute('cx',AX(s.map)); arDot.setAttribute('cy',AY(r.GFR));
+}
+
+// ---------- readouts ----------
+let REFR=null, REFL='normal';
+function dTxt(a,b,isFF){ const d=dirOf(a,b); if(!d) return '<span class="flat">≈ same</span>';
+  const pct=Math.round((b-a)/a*100); return `<span class="${d>0?'up':'down'}">${d>0?'▲ up':'▼ down'} ${Math.abs(pct)}%</span>`; }
+function drawRead(s,r){
+  document.getElementById('rRPF').textContent=fmt(r.RPF)+' mL/min';
+  document.getElementById('rGFR').textContent=fmt(r.GFR)+' mL/min';
+  document.getElementById('rFF').textContent=fmt(r.FF*100,1)+'%';
+  document.getElementById('rPGC').textContent=fmt(r.PGC)+' mmHg';
+  const B0=REFR||BASE;
+  document.getElementById('dRPF').innerHTML=dTxt(B0.RPF,r.RPF);
+  document.getElementById('dGFR').innerHTML=dTxt(B0.GFR,r.GFR);
+  document.getElementById('dFF').innerHTML=dTxt(B0.FF,r.FF);
+  document.getElementById('dPGC').innerHTML=dTxt(B0.PGC,r.PGC);
+  document.getElementById('extra').textContent=`Renal blood flow ${fmt(r.RBF)} mL/min · MAP ${fmt(s.map)} mmHg · average πGC ${fmt(r.piMean,1)} · NFP ${fmt(r.NFP,1)} mmHg. Arrows compare with ${REFL}; changes under 5% count as no change.`;
+}
+
+// ---------- state, render loop ----------
+let S=merge(N0,{});
+const KEYS=['ra','re','map','piA','pbs','kf'];
+const units={ra:v=>'×'+fmt(v,2),re:v=>'×'+fmt(v,2),map:v=>fmt(v)+' mmHg',piA:v=>fmt(v,1)+' mmHg',pbs:v=>fmt(v,1)+' mmHg',kf:v=>'×'+fmt(v,2)+' ('+fmt(KF*v,1)+')'};
+function syncSliders(){
+  for(const k of KEYS){const i=document.getElementById(k); if(document.activeElement!==i) i.value=S[k]; document.getElementById(k+'V').textContent=units[k](S[k]);}
+  document.getElementById('auto').checked=!!S.auto; document.getElementById('auto2').checked=!!S.auto;
+  const m2=document.getElementById('map2'); if(document.activeElement!==m2) m2.value=S.map; document.getElementById('map2V').textContent=units.map(S.map);
+}
+function render(){ R=solve(S,true); drawGlom(S,R); drawStar(S,R); drawProf(S,R); drawArc(S,R); drawRead(S,R); syncSliders(); }
+function loop(now){ const dt=(now-lastT)/1000; lastT=now; stepParticles(dt); requestAnimationFrame(loop); }
+
+// ---------- step animation ----------
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const phaseEl=document.getElementById('phase');
+let anim=null;
+function lerpS(a,b,t){ const o=merge(b,{}); for(const k of KEYS) o[k]=a[k]+(b[k]-a[k])*t;
+  o.auto=true; o.kHold=kEff(a)+(kEff(b)-kEff(a))*t; if(!a.auto&&!b.auto){o.auto=false;o.kHold=null;} return o; }
+function same(a,b){ return KEYS.every(k=>Math.abs(a[k]-b[k])<1e-6)&&a.auto===b.auto&&Math.abs(kEff(a)-kEff(b))<1e-6; }
+function summary(a,b,lab){ const ra=solve(a), rb=solve(b);
+  const one=(lab,x,y,d,u)=>{const dd=dirOf(x,y); return `${lab} ${fmt(x,d)} → ${fmt(y,d)}${u} <span class="${dd>0?'up':dd<0?'down':'flat'}">(${dd>0?'up':dd<0?'down':'about the same'})</span>`;};
+  return '<br><span class="note" style="margin:0">'+(lab||'This step')+': '+[one('RPF',ra.RPF,rb.RPF,0,''),one('GFR',ra.GFR,rb.GFR,0,''),one('FF',ra.FF*100,rb.FF*100,0,'%'),one('PGC',ra.PGC,rb.PGC,0,'')].join(' · ')+'</span>'; }
+// steps: [{state, cap}] ; start: state
+function run(start,steps,done){
+  if(anim) cancelAnimationFrame(anim); anim=null;
+  const states=[start]; steps.forEach(st=>states.push(st.state));
+  const multi=steps.length>1;
+  if(reduced){ S=merge(states[states.length-1],{}); render();
+    phaseEl.innerHTML=steps.map((st,i)=>(multi?`<b>Step ${i+1}.</b> `:'')+st.cap).join('<br>')+summary(start,S,multi?'Start to finish':'Result'); done&&done(); return; }
+  const pre=merge(S,{}), TR=same(pre,start)?0:800, TM=1900, TH=1700, SEG=TM+TH; let t0=performance.now();
+  const tick=now=>{ let tt=now-t0;
+    if(tt<TR){ S=lerpS(pre,start,ease(tt/TR)); phaseEl.innerHTML='<i>Setting up the starting point…</i>'; render(); anim=requestAnimationFrame(tick); return; }
+    tt-=TR;
+    if(tt>=steps.length*SEG-TH+400){ S=merge(states[states.length-1],{}); render();
+      phaseEl.innerHTML=(multi?`<b>Step ${steps.length}/${steps.length}.</b> `:'')+steps[steps.length-1].cap+(multi?summary(states[states.length-2],S)+summary(start,S,'Start to finish'):summary(start,S,'Result')); anim=null; done&&done(); return; }
+    const i=Math.min(steps.length-1,Math.floor(tt/SEG)), t=tt-i*SEG;
+    S= t<TM ? lerpS(states[i],states[i+1],ease(t/TM)) : merge(states[i+1],{});
+    phaseEl.innerHTML=(multi?`<b>Step ${i+1}/${steps.length}.</b> `:'')+steps[i].cap+(t>=TM&&i<steps.length-1?summary(states[i],states[i+1]):'');
+    render(); anim=requestAnimationFrame(tick); };
+  anim=requestAnimationFrame(tick);
+}
+function stop(){ if(anim) cancelAnimationFrame(anim); anim=null; }
+
+// ---------- presets ----------
+const info=document.getElementById('info');
+const INTRO='<h2>Four numbers, two arterioles</h2><p><b>RPF</b> is the plasma reaching the glomerulus. <b>GFR</b> is the part of it that filters. <b>FF = GFR ÷ RPF</b>, normally about 19%. The arterioles are resistors in series: the afferent sits upstream of the glomerulus and the efferent downstream, so constricting either one lowers flow, but they push glomerular pressure in opposite directions.</p><p>Try the single changes first, then the clinical presets. Each one plays step by step.</p>';
+let lastRun=null;
+function playPreset(p){
+  document.querySelectorAll('.quick button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===p.id));
+  info.innerHTML=p.info; let st=merge(N0,{}); const steps=p.steps.map(x=>{st=merge(st,x.set);return {state:st,cap:x.cap};});
+  lastRun=()=>run(merge(N0,{}),steps); lastRun();
+}
+for(const p of PRESETS){ const b=document.createElement('button'); b.textContent=p.name; b.dataset.p=p.id; b.onclick=()=>{setMode('exp');playPreset(p);};
+  document.getElementById(p.grp==='clin'?'presetsClin':'presetsOne').appendChild(b); }
+
+// ---------- sliders ----------
+function explain(k){
+  const s=S, r=solve(s), v=+s[k];
+  const cause={
+    ra: v>1.02?'<b>Afferent constricts:</b> more resistance before the glomerulus, so less blood enters and less pressure reaches the capillaries.':v<0.98?'<b>Afferent dilates:</b> more blood and more pressure reach the glomerulus.':'Afferent at normal tone.',
+    re: v>2.2?'<b>Efferent strongly constricted:</b> PGC is high, but plasma flow is now so low that oncotic pressure climbs fast along the capillary and eats into GFR.':v>1.02?'<b>Efferent constricts:</b> blood backs up in the glomerulus, so PGC rises, while less blood gets through. A bigger share of the plasma filters, so FF rises.':v<0.98?'<b>Efferent dilates:</b> blood runs off easily, so PGC falls and RPF rises; FF falls.':'Efferent at normal tone.',
+    piA: v>PIA0+0.4?'<b>More plasma protein:</b> a stronger oncotic pull holds water in the capillary, so less filters.':v<PIA0-0.4?'<b>Less plasma protein:</b> weaker oncotic pull, so more filters.':'Plasma oncotic pressure normal.',
+    pbs: v>PBS0+0.4?'<b>Back-pressure in Bowman\'s space</b> (as from a blocked ureter) opposes filtration.':v<PBS0-0.4?'<b>Lower Bowman\'s space pressure</b> lets more fluid filter.':'Bowman\'s space pressure normal.',
+    kf: v<0.98?'<b>Smaller Kf:</b> fewer working capillaries or a thicker barrier, so the same pressures filter less.':v>1.02?'<b>Larger Kf:</b> more filtering surface, so the same pressures filter more.':'Kf normal.',
+    map: s.auto?(v>=80&&v<=180?`<b>MAP ${fmt(v)}:</b> inside the autoregulatory range, the afferent arteriole adjusts (×${fmt(r.k,2)}) through the myogenic reflex and macula densa feedback, so PGC and GFR barely move.`:`<b>MAP ${fmt(v)}:</b> outside the autoregulatory range the afferent arteriole runs out of room, so GFR follows pressure.`):`<b>MAP ${fmt(v)} with autoregulation off:</b> nothing buffers the pressure, so PGC, RPF and GFR follow it.`
+  }[k];
+  phaseEl.innerHTML=cause+`<br><span class="note" style="margin:0">Compared with normal: RPF ${dTxt(BASE.RPF,r.RPF)} · GFR ${dTxt(BASE.GFR,r.GFR)} · FF ${dTxt(BASE.FF,r.FF)} · PGC ${dTxt(BASE.PGC,r.PGC)}</span>`;
+}
+for(const k of KEYS){ document.getElementById(k).addEventListener('input',e=>{ stop(); S=merge(S,{[k]:+e.target.value,kHold:null}); render(); explain(k);
+  document.querySelectorAll('.quick button.on').forEach(b=>b.classList.remove('on')); lastRun=null; }); }
+document.getElementById('map2').addEventListener('input',e=>{ stop(); S=merge(S,{map:+e.target.value,kHold:null}); render(); explain('map'); lastRun=null; });
+function onAuto(e){ stop(); S=merge(S,{auto:e.target.checked,kHold:null}); render(); explain('map'); }
+document.getElementById('auto').onchange=onAuto; document.getElementById('auto2').onchange=onAuto;
+document.getElementById('reset').onclick=()=>{ document.querySelectorAll('.quick button.on').forEach(b=>b.classList.remove('on')); info.innerHTML=INTRO;
+  lastRun=()=>run(merge(N0,{}),[{state:merge(N0,{}),cap:'Normal kidney: PGC 60, PBS 18, average πGC 32, net filtration pressure 10 mmHg. GFR 125 mL/min out of about 650 mL/min of plasma: FF about 19%.'}]); lastRun(); };
+document.getElementById('play').onclick=document.getElementById('replay').onclick=()=>{ if(mode==='quiz'){ qCheck(); return; } if(lastRun) lastRun(); else document.getElementById('reset').click(); };
+
+// ---------- autoregulation stories ----------
+const AUTO_STORIES=[
+ {name:'Raise MAP 100 → 150',to:150,
+  caps:['<b>Pressure jumps to 150.</b> For a moment the arterioles have not reacted, so glomerular pressure, plasma flow and GFR all rise.',
+        '<b>Myogenic response (seconds):</b> the stretched afferent wall depolarizes, calcium enters its smooth muscle, and it constricts. Part of the rise is cancelled.',
+        '<b>Tubuloglomerular feedback:</b> the extra filtrate delivers more NaCl to the macula densa, which releases ATP that becomes adenosine and constricts the afferent further. GFR is back near 125.']},
+ {name:'Drop MAP 100 → 85',to:85,
+  caps:['<b>Pressure falls to 85.</b> Before anything adjusts, glomerular pressure and GFR fall.',
+        '<b>Myogenic response:</b> less stretch, so the afferent smooth muscle relaxes and the arteriole widens.',
+        '<b>Tubuloglomerular feedback:</b> less NaCl reaches the macula densa, which favors afferent dilation (prostaglandins) and renin release. GFR is back near normal.']},
+ {name:'Drop MAP 100 → 55 (below range)',to:55,
+  caps:['<b>Pressure falls to 55.</b> Glomerular pressure and GFR drop sharply.',
+        '<b>Myogenic response:</b> the afferent relaxes as far as it can.',
+        '<b>Tubuloglomerular feedback</b> pushes for more dilation, but the afferent is already near maximal. Below about 80 mmHg autoregulation cannot hold GFR, which stays low.']}
+];
+function playAuto(st){
+  info.innerHTML='<h2>Autoregulation</h2><p>Two local reflexes, both acting on the afferent arteriole, keep renal blood flow and GFR steady across a range of pressures. Outside that range, the afferent runs out of room to constrict or dilate, and GFR follows blood pressure.</p><p>Uncheck <b>Autoregulation on</b> and drag the pressure to see the kidney with fixed arterioles: GFR swings with every change in MAP.</p>';
+  const start=merge(N0,{}), k0=kEff(start), k1=kEff(merge(start,{map:st.to}));
+  const s1=merge(start,{map:st.to,kHold:k0}), s2=merge(s1,{kHold:k0+(k1-k0)*0.5}), s3=merge(s1,{kHold:null});
+  lastRun=()=>run(start,[{state:s1,cap:st.caps[0]},{state:s2,cap:st.caps[1]},{state:s3,cap:st.caps[2]}]); lastRun();
+}
+for(const st of AUTO_STORIES){ const b=document.createElement('button'); b.textContent=st.name; b.onclick=()=>playAuto(st); document.getElementById('autoStories').appendChild(b); }
+
+// ---------- predict first ----------
+const VLAB={RPF:'RPF',GFR:'GFR',FF:'FF',PGC:'PGC'};
+const VNAME={RPF:'renal plasma flow',GFR:'GFR',FF:'filtration fraction',PGC:'glomerular capillary pressure'};
+const DLAB={1:'Up','-1':'Down',0:'No change'};
+let qi=0, picks={}, checked=false, qScore=0, qTotal=0, best=0;
+try{best=+(localStorage.getItem('physioviz-gfr-best')||0);}catch(e){}
+let order=QUIZ.map((_,i)=>i).sort(()=>Math.random()-.5);
+function qShow(){
+  const q=QUIZ[order[qi%order.length]]; picks={}; checked=false;
+  const {start}=quizStates(q), pr=q.pid==='ar-up'?null:P(q.pid);
+  const ctx=q.ctx?'<p class="note" style="margin:4px 0">'+q.ctx+'</p>':'<p class="note" style="margin:4px 0">Starting point: a normal kidney.</p>';
+  REFR=solve(start); REFL='the starting point';
+  document.getElementById('qcard').innerHTML=`<h2>${q.title}</h2>${ctx}<p style="margin:6px 0">Predict the direction of each, then check.</p>`+
+    q.ask.map(v=>`<div class="qrow" data-v="${v}"><span class="lab">${VLAB[v]}</span>${[1,-1,0].map(d=>`<button data-d="${d}" aria-label="${VNAME[v]} ${DLAB[d]}">${DLAB[d]}</button>`).join('')}<div class="mark"></div></div>`).join('');
+  document.querySelectorAll('#qcard .qrow').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(checked) return;
+    picks[row.dataset.v]=+b.dataset.d; row.querySelectorAll('button').forEach(x=>x.classList.toggle('pick',x===b)); qUpd(); }));
+  info.innerHTML='<h2>Predict first</h2><p>Commit to an answer for each variable before you see the animation. The model plays the change and marks your picks.</p>';
+  stop(); S=merge(start,{}); render(); phaseEl.innerHTML='<i>Make your picks, then press Check.</i>'; qUpd();
+}
+function qUpd(){ const q=QUIZ[order[qi%order.length]];
+  document.getElementById('qplay').disabled=checked||q.ask.some(v=>picks[v]===undefined);
+  document.getElementById('qscore').textContent=`Score this session: ${qScore}/${qTotal} · best session streak saved: ${best}`; }
+let streak=0;
+function qCheck(){
+  const q=QUIZ[order[qi%order.length]]; if(checked||q.ask.some(v=>picks[v]===undefined)) return; checked=true; qUpd();
+  const {p,start,steps}=quizStates(q), key=quizKey(q); let st=start;
+  const stp=steps.map(x=>{st=merge(st,x.set);return {state:st,cap:x.cap};});
+  run(start,stp,()=>{ let allRight=true;
+    document.querySelectorAll('#qcard .qrow').forEach(row=>{const v=row.dataset.v, ok=picks[v]===key[v]; qTotal++; if(ok) qScore++; else allRight=false;
+      row.querySelectorAll('button').forEach(b=>b.classList.toggle('right',+b.dataset.d===key[v]));
+      row.querySelector('.mark').innerHTML=ok?`<span class="up">✓ Right: ${DLAB[key[v]].toLowerCase()}.</span>`:`<span class="down">✗ It goes ${DLAB[key[v]].toLowerCase()}.</span>`;});
+    streak=allRight?streak+1:0; if(streak>best){best=streak; try{localStorage.setItem('physioviz-gfr-best',best);}catch(e){}}
+    if(p.info) info.innerHTML=p.info;
+    qUpd(); });
+}
+document.getElementById('qplay').onclick=qCheck;
+document.getElementById('qnext').onclick=()=>{qi++; qShow();};
+
+// ---------- tabs ----------
+let mode='exp';
+function setMode(m){
+  mode=m; REFR=null; REFL='normal'; ['Exp','Quiz','Auto'].forEach(t=>document.getElementById('tab'+t).classList.toggle('on',m===t.toLowerCase()));
+  document.getElementById('expPane').hidden=m!=='exp'; document.getElementById('quizPane').hidden=m!=='quiz'; document.getElementById('autoPane').hidden=m!=='auto';
+  document.getElementById('play').hidden=m==='quiz'; document.getElementById('replay').hidden=m==='quiz';
+  if(m==='quiz') qShow();
+  else if(m==='auto'){ stop(); S=merge(N0,{}); render(); lastRun=null; phaseEl.innerHTML='Pick a pressure change above, or drag the pressure slider.'; info.innerHTML='<h2>Autoregulation</h2><p>Watch the afferent arteriole on the diagram and the dot on the GFR curve.</p>'; }
+  else { info.innerHTML=INTRO; }
+}
+document.getElementById('tabExp').onclick=()=>{setMode('exp'); stop(); S=merge(N0,{}); render(); lastRun=null; phaseEl.innerHTML='Pick a preset or move a dial.';};
+document.getElementById('tabQuiz').onclick=()=>setMode('quiz');
+document.getElementById('tabAuto').onclick=()=>setMode('auto');
+
+(function(){
+  const root=document.documentElement, btn=document.getElementById('theme');
+  const sys=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':sys();
+  try{const t=localStorage.getItem('physioviz-theme'); if(t) root.dataset.theme=t;}catch(e){}
+  const label=()=>btn.textContent=isDark()?'☀ Light':'☾ Dark';
+  btn.onclick=()=>{root.dataset.theme=isDark()?'light':'dark'; try{localStorage.setItem('physioviz-theme',root.dataset.theme);}catch(e){} label();};
+  label();
+})();
+
+info.innerHTML=INTRO; render(); requestAnimationFrame(loop);
+setTimeout(()=>playPreset(P('eff-c')),500);
+</script>
+</body>
+</html>

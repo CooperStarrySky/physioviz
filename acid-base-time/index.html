@@ -1,0 +1,892 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Acid-Base Over Time</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d2330; --muted:#6b7280; --line:#e3ded3;
+  --icf:#6c5ce7; --icf-soft:#e7e3ff; --ecf:#0aa5a5; --ecf-soft:#d7f4f2;
+  --na:#e0a800; --k:#8f7cf0; --water:#3b82f6; --accent:#e4572e;
+  --hypo:#2563eb; --hyper:#d9481f; --iso:#64748b; --sel:#1d2330;
+  --plasma:#fbd9d5; --wall:#c0392b; --rbc:#d9443a; --rbcpal:#f4aaa2;
+  --co2:#2563eb; --co2-soft:#dbe7ff; --hco3:#b07800; --hco3-soft:#fbecc4;
+  --good:#2563eb; --bad:#b07800; --band:rgba(37,99,235,.10); --bandH:rgba(176,120,0,.12);
+  --organ:#f1e7e1; --organline:#b9a69a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+    --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+    --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+    --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+    --plasma:#4a1d24; --wall:#ff8a80; --rbc:#ef5350; --rbcpal:#8e2a27;
+    --co2:#6aa8ff; --co2-soft:#1c2b48; --hco3:#ffc933; --hco3-soft:#3d3214;
+    --good:#6aa8ff; --bad:#ffc933; --band:rgba(106,168,255,.14); --bandH:rgba(255,201,51,.13);
+    --organ:#2a2524; --organline:#6e5f57;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+  --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+  --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+  --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+  --plasma:#4a1d24; --wall:#ff8a80; --rbc:#ef5350; --rbcpal:#8e2a27;
+  --co2:#6aa8ff; --co2-soft:#1c2b48; --hco3:#ffc933; --hco3-soft:#3d3214;
+  --good:#6aa8ff; --bad:#ffc933; --band:rgba(106,168,255,.14); --bandH:rgba(255,201,51,.13);
+  --organ:#2a2524; --organline:#6e5f57;
+}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+header{padding:20px 20px 6px;max-width:1240px;margin:0 auto}
+h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:4px;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:400px 1fr;gap:18px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px 16px 40px}}
+main>section{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.topt{max-width:1240px;margin:6px auto 0;padding:0 20px}
+@media(max-width:900px){.topt{padding:0 16px}}
+.topt button{flex:0 1 180px;min-height:40px}
+.tabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px;border-radius:9px;cursor:pointer;font-weight:600}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.stage svg{width:100%;height:auto;display:block}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{border:0;background:var(--accent);color:#fff;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.phase{font-size:13px;color:var(--muted);min-height:20px}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.read div{border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.read b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.read span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.read small{display:block;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+@media(max-width:560px){.read{grid-template-columns:repeat(2,1fr)}}
+.info h2{margin:2px 0 4px;font-size:18px}
+.info .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin:0 4px 4px 0;background:var(--ink);color:var(--bg)}
+.info dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:10px 0 0}
+@media(max-width:560px){.info dl{grid-template-columns:1fr}}
+.info dt{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.info dd{margin:0}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.halo{paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
+.themebtn{float:right;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:13px;min-height:36px}
+input[type=range]{accent-color:var(--accent)}
+.whybox{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13.5px}
+.quick button{font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer;min-height:40px}
+.quick button.on{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset;font-weight:700}
+/* tool-specific */
+.grp{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:12px}
+.grp:first-child{margin-top:0}
+.howto{font-size:13px;margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:var(--bg);border-radius:0 8px 8px 0}
+.scrub{display:flex;align-items:center;gap:10px;margin-top:6px}
+.scrub input{flex:1;min-width:0;height:40px}
+.tlabel{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+.organs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+@media(max-width:560px){.organs{grid-template-columns:1fr}}
+.organs div{font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.organs b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.verdict{margin-top:10px;border-radius:10px;padding:9px 11px;border:1.5px solid var(--line);font-size:13.5px}
+.verdict.ok{border-color:var(--good)}
+.verdict.mixed{border-color:var(--bad);border-style:dashed;border-width:2px}
+.verdict .vt{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.chart{touch-action:pan-y;cursor:ew-resize}
+.qrow{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.qrow .ql{flex:0 0 74px;font-weight:600;font-size:13.5px}
+.qrow button{flex:1 1 0;min-width:64px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;cursor:pointer;font-weight:600;font-size:13px}
+.qrow button.pick{background:var(--ink);color:var(--bg)}
+.qrow button.right{outline:3px solid var(--good);outline-offset:1px}
+.qrow button.wrong{outline:3px dashed var(--bad);outline-offset:1px}
+.qmark{flex:0 0 100%;font-size:12.5px;color:var(--muted);min-height:0}
+.qsec{margin-top:12px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.stem{font-size:14.5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px}
+.score{font-size:13px;color:var(--muted);margin-top:10px}
+.abg label{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;font-weight:600;margin-top:8px}
+.abg input,.abg select{width:120px;min-height:40px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);padding:6px 8px;font:inherit}
+.steps{margin:6px 0 0;padding-left:20px}
+.steps li{margin:8px 0}
+.steps li b.s{display:block}
+.warn{border:2px dashed var(--bad);border-radius:10px;padding:8px 10px;font-size:13.5px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <button class="themebtn" id="theme" aria-label="Toggle dark mode">☾ Dark</button>
+  <h1>Acid-base over time</h1>
+  <div class="sub">Start one disorder at minute 0 and scrub to day 5: the lungs compensate in minutes to hours, the kidneys take 3 to 5 days, and neither ever brings pH all the way back to 7.40.</div>
+</header>
+<nav class="tabs topt"><button id="tabWatch" class="on">Watch it unfold</button><button id="tabQuiz">Predict first</button><button id="tabAbg">ABG checker</button></nav>
+<main id="main">
+  <section>
+    <div class="card" id="watchPane">
+      <div id="presets"></div>
+      <div class="note">Each preset starts the disorder at minute 0 and plays to day 5. Drag the timeline to stop anywhere.</div>
+    </div>
+    <div class="card" id="quizPane" hidden>
+      <div class="qsec" style="margin-top:0">Scenario</div>
+      <div class="stem" id="qStem"></div>
+      <div class="note">Predict the direction of each value compared with normal (pH 7.40, PaCO₂ 40, HCO₃⁻ 24). Then watch it play.</div>
+      <div class="qsec">At hour 1</div><div id="qH1"></div>
+      <div class="qsec">At day 4</div><div id="qD4"></div>
+      <div class="controls"><button class="btn" id="qCheck" disabled>Play and check</button><button class="btn ghost" id="qNext">Next scenario</button></div>
+      <div class="whybox" id="qWhy" hidden></div>
+      <div class="score" id="qScore"></div>
+    </div>
+    <div class="card abg" id="abgPane" hidden>
+      <div class="grp" style="margin-top:0">Enter an ABG and chemistry</div>
+      <label>pH <input id="aPH" type="number" step="0.01" inputmode="decimal" value="7.28"></label>
+      <label>PaCO₂ (mmHg) <input id="aP" type="number" step="1" inputmode="decimal" value="22"></label>
+      <label>HCO₃⁻ (mEq/L) <input id="aH" type="number" step="1" inputmode="decimal" value="10"></label>
+      <label>Na⁺ (mEq/L) <input id="aNa" type="number" step="1" inputmode="decimal" value="138"></label>
+      <label>Cl⁻ (mEq/L) <input id="aCl" type="number" step="1" inputmode="decimal" value="100"></label>
+      <label>If respiratory, how long? <select id="aT"><option value="u">Not sure</option><option value="a">Hours (acute)</option><option value="c">Days (chronic)</option></select></label>
+      <div class="controls"><button class="btn" id="aGo">Walk through it</button></div>
+      <div class="grp">Try one</div>
+      <div class="quick" id="abgEx"></div>
+      <div class="note">Uses the course's stepwise approach: emia, primary driver, anion gap, compensation, delta-delta.</div>
+    </div>
+    <div class="card info" id="info" style="margin-top:14px"></div>
+  </section>
+
+  <section>
+    <div class="card stage" id="stageCard">
+      <svg id="stage" viewBox="0 0 720 300" role="img" aria-label="Body with lungs and kidneys, and a seesaw comparing HCO3 with dissolved CO2"></svg>
+      <div class="howto"><b>How to read this:</b> the seesaw weighs HCO₃⁻ (gold, right pan) against dissolved CO₂, 0.03 × PaCO₂ (blue, left pan). Level beam = 20 : 1 = pH 7.40, and the needle reads the pH. An organ that is working glows and gets a label; a hatched organ is where the problem starts.</div>
+      <div class="organs"><div><b>Lungs</b><span id="lungCap"></span></div><div><b>Kidneys</b><span id="kidCap"></span></div></div>
+      <svg id="chart" class="chart" viewBox="0 0 720 330" role="img" aria-label="pH, PaCO2 and HCO3 over time, minute 0 to day 5"></svg>
+      <div class="legend"><span><i style="background:var(--ink)"></i>pH</span><span><i style="background:var(--co2)"></i>PaCO₂ (blue)</span><span><i style="background:var(--hco3)"></i>HCO₃⁻ (gold)</span><span>dashed = what the compensation rule predicts</span><span>dotted = normal</span><span>time axis stretches minutes and squeezes days</span></div>
+      <div class="scrub"><input id="u" type="range" min="0" max="1000" step="1" value="0" aria-label="Time from minute 0 to day 5"><span class="tlabel" id="tl">Minute 0</span></div>
+      <div class="controls">
+        <button class="btn" id="play">▶ Play</button>
+        <button class="btn ghost" id="replay">Replay</button>
+        <div class="phase" id="phase"></div>
+      </div>
+      <div class="read">
+        <div><span>pH</span><b id="rPH">7.40</b><small id="dPH"></small></div>
+        <div><span>PaCO₂</span><b id="rP">40</b><small id="dP"></small></div>
+        <div><span>HCO₃⁻</span><b id="rH">24</b><small id="dH"></small></div>
+        <div><span>Anion gap</span><b id="rAG">12</b><small id="dAG"></small></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+      <div class="note">Model, simplified on purpose: lungs reach their target in two steps (about half within minutes from peripheral chemoreceptors, the rest over 12 to 24 h as the brain catches up). Kidneys move with a time constant of about 1.2 days, so they finish in 3 to 5 days. Targets are the course rules: Winter's formula, the 0.7 rule, 1 and 3.5 per 10 mmHg for respiratory acidosis, 2 and 4 per 10 for respiratory alkalosis. The immediate small HCO₃⁻ shift in acute respiratory disorders is blood buffering, not the kidney. pH = 6.1 + log(HCO₃⁻ ÷ 0.03 × PaCO₂). Na⁺ fixed at 140, Cl⁻ = Na⁺ − AG − HCO₃⁻. Normal: pH 7.35 to 7.45 (centered on 7.40), PaCO₂ 40, HCO₃⁻ 24, anion gap 12.</div>
+    </div>
+    <div class="card" id="abgOut" hidden></div>
+  </section>
+</main>
+
+<script>
+// ================= time axis =================
+// u in [0,1]: 0 to 1 h uses the first quarter (square root, so minutes are visible),
+// 1 h to 24 h the second quarter (log), day 1 to day 5 the second half (linear: the kidney's time).
+const TMAX=7200;
+function uOf(t){ if(t<=0) return 0; if(t<=60) return 0.25*Math.sqrt(t/60); if(t<=1440) return 0.25+0.25*Math.log(t/60)/Math.log(24); return Math.min(1,0.5+0.5*(t-1440)/5760); }
+function tOf(u){ if(u<=0.25) return 60*Math.pow(u/0.25,2); if(u<=0.5) return 60*Math.pow(24,(u-0.25)/0.25); return 1440+(u-0.5)/0.5*5760; }
+function tLabel(t){
+  if(t<59.5) return 'Minute '+Math.round(t);
+  if(t<1440) return 'Hour '+(t<600?(t/60).toFixed(1):Math.round(t/60));
+  return 'Day '+(t/1440).toFixed(1);
+}
+
+// ================= scenarios =================
+// ev: insults switched on at time t (minutes), approaching their full size with time constant tau.
+//  hm = change in HCO3- from the metabolic process itself; ag = change in anion gap; p = primary change in PaCO2.
+// frames: which compensation rule applies from time t on.
+const SC={
+ dka:{name:'DKA', group:'Metabolic acidosis', tag:'Metabolic acidosis · high anion gap',
+  ev:[{t:0,tau:30,hm:-14,ag:14,cap:'Ketoacids pour in. Each H⁺ is buffered by HCO₃⁻, and the ketoanion stays behind as an unmeasured anion, so the anion gap rises as HCO₃⁻ falls.'}],
+  frames:[{t:0,f:'metAcid'}], kidAcid:true,
+  story:'Without insulin, fat is burned into ketoacids (beta-hydroxybutyrate, acetoacetate). HCO₃⁻ is used up buffering their H⁺.',
+  rule:'Winter\'s formula: expected PaCO₂ = 1.5 × HCO₃⁻ + 8 ± 2',
+  watch:'PaCO₂ drops within minutes (deep, fast Kussmaul breathing) and reaches the Winter\'s band by about 12 to 24 h. pH improves from the first minutes but never gets back to 7.40. Cl⁻ stays normal because the gap fills the space.',
+  steady:'Ketoacid production continues at a steady rate.'},
+ diarrhea:{name:'Diarrhea', group:'Metabolic acidosis', tag:'Metabolic acidosis · normal anion gap',
+  ev:[{t:0,tau:30,hm:-9,cap:'HCO₃⁻-rich stool is lost. Nothing unmeasured is added, so Cl⁻ rises to fill the gap: hyperchloremic, normal anion gap.'}],
+  frames:[{t:0,f:'metAcid'}], kidAcid:true, uag:true,
+  story:'Lower GI fluid is rich in HCO₃⁻, so HCO₃⁻ is lost directly instead of being used up by an added acid.',
+  rule:'Winter\'s formula: expected PaCO₂ = 1.5 × HCO₃⁻ + 8 ± 2 (same rule whether the gap is high or normal)',
+  watch:'Same lung response as DKA. Watch Cl⁻ climb in the rule box while the anion gap stays at 12. The kidney ramps up NH₄⁺ excretion, which is why the urine anion gap is negative here.',
+  steady:'Ongoing diarrhea keeps removing HCO₃⁻.'},
+ vomit:{name:'Vomiting', group:'Metabolic alkalosis', tag:'Metabolic alkalosis · chloride responsive',
+  ev:[{t:0,tau:30,hm:10,cap:'Each H⁺ lost as stomach HCl leaves behind the HCO₃⁻ the parietal cell made, so blood HCO₃⁻ climbs. Volume and Cl⁻ are lost too.'}],
+  frames:[{t:0,f:'metAlk'}],
+  story:'Losing stomach HCl adds HCO₃⁻ to the blood. Volume and Cl⁻ loss are what keep the kidney from correcting it.',
+  rule:'PaCO₂ rises about 0.7 mmHg for every 1 mEq/L rise in HCO₃⁻',
+  watch:'Breathing slows a little and PaCO₂ creeps up to the 0.7 line. The kidney stays stuck because Cl⁻ is scarce. Then compare with the saline preset.',
+  steady:'Vomiting continues; the kidney cannot excrete the extra HCO₃⁻.'},
+ vomitSaline:{name:'Vomiting, then saline', group:'Metabolic alkalosis', tag:'Metabolic alkalosis · corrected with saline on day 2',
+  ev:[{t:0,tau:30,hm:10,cap:'Stomach HCl lost: blood HCO₃⁻ climbs, and volume and Cl⁻ fall.'},
+      {t:2880,tau:480,hm:-10,saline:true,mark:'saline',cap:'Normal saline on day 2 restores volume and Cl⁻. Now the kidney can dump the extra HCO₃⁻.'}],
+  frames:[{t:0,f:'metAlk'},{t:4200,f:'recover'}], recoverText:'Volume and Cl⁻ are restored. The kidney has excreted the extra HCO₃⁻, and breathing has drifted back to normal behind it. This is why vomiting alkalosis is called chloride (saline) responsive.',
+  story:'Same vomiting, but on day 2 the patient gets normal saline.',
+  rule:'PaCO₂ rises about 0.7 mmHg for every 1 mEq/L rise in HCO₃⁻',
+  watch:'Nothing changes in the kidney for two days. Once Cl⁻ is back, type B intercalated cells secrete HCO₃⁻ in exchange for Cl⁻, HCO₃⁻ falls within hours, and breathing returns to normal behind it.',
+  steady:'The extra HCO₃⁻ is being excreted.'},
+ opioid:{name:'Opioid overdose', group:'Respiratory acidosis', tag:'Respiratory acidosis · acute',
+  ev:[{t:0,tau:3,p:30,cap:'Opioids blunt the brainstem\'s response to CO₂. Breathing slows and CO₂ builds up within minutes.'},
+      {t:360,tau:5,p:-30,mark:'naloxone',cap:'Naloxone at hour 6 restores breathing; CO₂ is blown off within minutes.'}],
+  frames:[{t:0,f:'respAcid'},{t:375,f:'recover'}], lungCause:'opioids blunt the drive to breathe',
+  story:'Sudden hypoventilation. Naloxone reverses it at hour 6, long before the kidney could respond.',
+  rule:'Acute: HCO₃⁻ up 1 per 10 mmHg rise in PaCO₂. Chronic: up 3.5 per 10.',
+  watch:'The small, immediate HCO₃⁻ rise is chemical buffering in the blood. By hour 6 the kidney has barely started, so HCO₃⁻ sits on the acute line, not the chronic one. Compare with COPD.',
+  steady:'Hypoventilation continues.'},
+ copd:{name:'COPD', group:'Respiratory acidosis', tag:'Respiratory acidosis · chronic',
+  ev:[{t:0,tau:30,p:20,cap:'Airflow obstruction keeps alveolar ventilation low, so CO₂ stays high.'}],
+  frames:[{t:0,f:'respAcid'}], lungCause:'airflow obstruction keeps alveolar ventilation low',
+  story:'Severe COPD holds PaCO₂ near 60. In real life this builds over months; here it starts at minute 0 so you can watch the kidney catch up.',
+  rule:'Acute: HCO₃⁻ up 1 per 10 mmHg rise in PaCO₂. Chronic: up 3.5 per 10.',
+  watch:'Hour 1 sits on the acute line (pH about 7.26). Over 3 to 5 days the kidney adds new HCO₃⁻ until it reaches the chronic line, and pH climbs to about 7.33. Still not 7.40.',
+  steady:'PaCO₂ stays high.'},
+ panic:{name:'Panic attack', group:'Respiratory alkalosis', tag:'Respiratory alkalosis · acute',
+  ev:[{t:0,tau:3,p:-15,cap:'Anxiety drives fast, deep breathing. CO₂ is blown off within minutes.'},
+      {t:120,tau:5,p:15,mark:'calms down',cap:'At hour 2 breathing settles and CO₂ returns to normal.'}],
+  frames:[{t:0,f:'respAlk'},{t:135,f:'recover'}], lungCause:'anxiety drives hyperventilation',
+  story:'Two hours of hyperventilation, then it settles.',
+  rule:'Acute: HCO₃⁻ down 2 per 10 mmHg fall in PaCO₂. Chronic: down 4 per 10.',
+  watch:'HCO₃⁻ dips about 3 right away from buffering. The kidney never gets involved before breathing settles. Tingling and cramps come from the alkalemia lowering ionized calcium.',
+  steady:'Hyperventilation continues.'},
+ altitude:{name:'High altitude', group:'Respiratory alkalosis', tag:'Respiratory alkalosis · chronic',
+  ev:[{t:0,tau:60,p:-12,cap:'Low inspired O₂ stimulates the carotid bodies; breathing rises and CO₂ is blown off.'}],
+  frames:[{t:0,f:'respAlk'}], lungCause:'low inspired O₂ drives hyperventilation',
+  story:'A trip to high altitude. The hypoxic drive keeps PaCO₂ near 28 for days.',
+  rule:'Acute: HCO₃⁻ down 2 per 10 mmHg fall in PaCO₂. Chronic: down 4 per 10.',
+  watch:'Over 3 to 5 days the kidney excretes HCO₃⁻ (the bicarbonate diuresis of acclimatization) until HCO₃⁻ sits on the chronic line. pH comes back close to normal but stays slightly alkalemic.',
+  steady:'Still at altitude; PaCO₂ stays low.'},
+ salicylate:{name:'Salicylates', group:'Mixed (second insult)', tag:'Mixed · respiratory alkalosis + high anion gap metabolic acidosis',
+  ev:[{t:0,tau:10,p:-12,cap:'Salicylate stimulates the respiratory center directly: hyperventilation comes first, a pure respiratory alkalosis.'},
+      {t:180,tau:180,hm:-10,ag:10,mark:'acid builds',cap:'Hours later salicylate uncouples oxidative phosphorylation: lactate and ketoacids accumulate and the anion gap rises.'}],
+  frames:[{t:0,f:'respAlk'},{t:480,f:'metAcid'}], lungCause:'salicylate stimulates the respiratory center', kidAcid:true,
+  story:'Aspirin overdose. Two primary disorders, one after the other.',
+  rule:'Once the acidosis builds, Winter\'s formula predicts PaCO₂. A measured PaCO₂ below that range means a second, respiratory alkalosis.',
+  watch:'Early on, HCO₃⁻ fits the acute respiratory alkalosis rule. Once the acid builds, PaCO₂ sits well below the Winter\'s band: that mismatch is the second disorder. pH can look nearly normal.',
+  steady:'Both processes continue.'},
+ dkaVomit:{name:'DKA, then vomiting', group:'Mixed (second insult)', tag:'Mixed · high anion gap metabolic acidosis + metabolic alkalosis',
+  ev:[{t:0,tau:30,hm:-14,ag:14,cap:'DKA: ketoacids consume HCO₃⁻ and raise the anion gap one for one.'},
+      {t:1440,tau:180,hm:8,mark:'vomiting',cap:'On day 1 vomiting starts: HCl is lost and HCO₃⁻ climbs back up, even though the ketoanions (and the gap) are still there.'}],
+  frames:[{t:0,f:'metAcid'}], kidAcid:true,
+  story:'A patient in DKA who starts vomiting on day 1. Watch the delta-delta in the rule box.',
+  rule:'Delta-delta = (AG − 12) ÷ (24 − HCO₃⁻). Above 2: HCO₃⁻ is higher than the gap alone explains, so a metabolic alkalosis is also present.',
+  watch:'Before day 1 the ratio is 1 (pure gap acidosis). After the vomiting the anion gap stays 26 while HCO₃⁻ rises, and the ratio climbs past 2. Winter\'s still fits, so the lungs give no hint; only the delta-delta does.',
+  steady:'Ketoacids and vomiting both continue.'},
+ copdVent:{name:'COPD, then ventilator', group:'Mixed (second insult)', tag:'Post-hypercapnic metabolic alkalosis',
+  ev:[{t:0,tau:30,p:20,cap:'Chronic CO₂ retention: the kidney slowly builds HCO₃⁻ to compensate.'},
+      {t:4320,tau:20,p:-20,mark:'ventilator',cap:'Day 3: intubated and ventilated, PaCO₂ brought to 40 within minutes.'}],
+  frames:[{t:0,f:'respAcid'},{t:4330,f:'postHyper'}], lungCause:'airflow obstruction keeps alveolar ventilation low',
+  story:'Compensated chronic respiratory acidosis, then CO₂ is corrected quickly on a ventilator.',
+  rule:'After the ventilator: the HCO₃⁻ the kidney built is now an uncompensated metabolic alkalosis.',
+  watch:'The kidney took 3 days to build that HCO₃⁻ and needs days to excrete it. In the minutes after ventilation pH swings to alkalemia. This is the post-hypercapnia cause of metabolic alkalosis.',
+  steady:'The kidney is clearing the leftover HCO₃⁻.'},
+ // quiz-only, sustained versions
+ sedative:{hidden:true,name:'Sedative overdose (sustained)', tag:'Respiratory acidosis', ev:[{t:0,tau:3,p:30,cap:'Breathing is suppressed and CO₂ builds up.'}], frames:[{t:0,f:'respAcid'}], lungCause:'the drug suppresses the drive to breathe', steady:'Hypoventilation continues.'},
+ vent:{hidden:true,name:'Ventilator rate set too high (sustained)', tag:'Respiratory alkalosis', ev:[{t:0,tau:3,p:-15,cap:'The ventilator blows off CO₂.'}], frames:[{t:0,f:'respAlk'}], lungCause:'the ventilator is moving too much air', steady:'Overventilation continues.'}
+};
+const GROUPS=['Metabolic acidosis','Metabolic alkalosis','Respiratory acidosis','Respiratory alkalosis','Mixed (second insult)'];
+
+// ================= model =================
+function contrib(evs,key,t){let s=0;for(const e of evs){if(e[key]&&t>=e.t) s+=e[key]*(1-Math.exp(-(t-e.t)/e.tau));}return s;}
+function lungTarget(Hm){const Hmet=24+Hm; return Hmet<24?Math.min(0,1.5*Hmet+8-40):0.7*(Hmet-24);}
+function frameAt(sc,t){let f=sc.frames[0];for(const x of sc.frames) if(t>=x.t) f=x;return f.f;}
+const NS=500;
+function simulate(sc){
+  const out=[], dt=0.5; let a=0,b=0,c=0,d=0,amm=0,t=0;
+  function step(){
+    const Hm=contrib(sc.ev,'hm',t), Pp=contrib(sc.ev,'p',t), PcT=lungTarget(Hm);
+    a+=(0.5*PcT-a)*dt/15;          // peripheral chemoreceptors: minutes
+    b+=(0.5*PcT-b)*dt/360;         // central (CSF) component: hours
+    const sA=Pp>0?0.1:0.2, sC=Pp>0?0.35:0.4;
+    c+=(sA*Pp-c)*dt/5;             // blood buffering: acute rule, minutes
+    d+=((sC-sA)*Pp-d)*dt/1728;     // kidney: the rest of the chronic rule, days
+    amm+=((Hm<-2?1:0)-amm)*dt/1728; // ammoniagenesis ramp (qualitative)
+    t+=dt;
+  }
+  for(let i=0;i<=NS;i++){const ti=tOf(i/NS); while(t<ti-1e-9) step(); out.push(snap(sc,ti,a,b,c,d,amm));}
+  return out;
+}
+function snap(sc,t,a,b,c,d,amm){
+  const Hm=contrib(sc.ev,'hm',t), Pp=contrib(sc.ev,'p',t), AG=12+contrib(sc.ev,'ag',t);
+  const sA=Pp>0?0.1:0.2, sC=Pp>0?0.35:0.4;
+  const P=Math.max(8,40+a+b+Pp), H=Math.max(2,24+Hm+c+d);
+  return {t,P,H,AG,Hm,Pp,pc:a+b,PcT:lungTarget(Hm),c,cT:sA*Pp,d,dT:(sC-sA)*Pp,amm,frame:frameAt(sc,t)};
+}
+const pHof=(H,P)=>6.1+Math.log10(H/(0.03*P));
+function stateAtU(S,u){
+  const f=Math.min(NS,Math.max(0,u*NS)), i=Math.min(NS-1,Math.floor(f)), k=f-i, A=S[i], B=S[i+1], o={};
+  for(const key of ['t','P','H','AG','Hm','Pp','pc','PcT','c','cT','d','dT','amm']) o[key]=A[key]+(B[key]-A[key])*k;
+  o.frame=(k<0.5?A:B).frame; o.pH=pHof(o.H,o.P); o.Cl=140-o.AG-o.H; return o;
+}
+const stateAtT=(S,t)=>stateAtU(S,uOf(t));
+
+// ================= compensation check =================
+const started=s=>Math.abs(s.Hm)>=1.5||Math.abs(s.Pp)>=1.5||Math.abs(s.d)>0.3;
+function expected(s){
+  switch(s.frame){
+    case 'metAcid': return {kind:'P',mid:1.5*s.H+8,name:'Winter\'s'};
+    case 'metAlk': return {kind:'P',mid:40+0.7*(s.H-24),name:'0.7 rule'};
+    case 'respAcid': {const x=(s.P-40)/10; return {kind:'H',acute:24+1*x,chronic:24+3.5*x};}
+    case 'respAlk': {const x=(40-s.P)/10; return {kind:'H',acute:24-2*x,chronic:24-4*x};}
+  }
+  return null;
+}
+const r0=x=>Math.round(x), r1=x=>(Math.round(x*10)/10).toFixed(1);
+function emia(pH){return pH<7.35?'Acidemia':pH>7.45?'Alkalemia':'pH in the normal range';}
+function verdict(s,sc){
+  const e=expected(s), lungSet=Math.abs(s.pc-s.PcT)<1, bufSet=Math.abs(s.c-s.cT)<0.5;
+  const hdr=`<span class="vt">${emia(s.pH)} · ${frameName(s.frame,sc)}</span><br>`;
+  if(s.t<1) return {cls:'',html:'<span class="vt">Normal</span><br>Minute 0: everything at baseline. Press Play or drag the timeline.'};
+  if(s.frame==='recover'){
+    if(sc.recoverText) return {cls:'ok',html:'<span class="vt">'+emia(s.pH)+' · corrected</span><br>'+sc.recoverText};
+    return {cls:'',html:'<span class="vt">'+emia(s.pH)+' · breathing back to normal</span><br>'+(Math.abs(s.d)>0.5?`The primary problem is gone. The ${s.d>0?'extra':'missing'} HCO₃⁻ from the kidney's partial response (${s.d>0?'+':''}${r1(s.d)}) is ${s.d>0?'excreted':'rebuilt'} over the next days.`:'The primary problem is gone and the buffers have shifted back. The kidney had barely started, which is what makes it acute.')};
+  }
+  if(s.frame==='postHyper'){
+    if(s.H<26.5) return {cls:'',html:`<span class="vt">${emia(s.pH)} · alkalosis resolving</span><br>The kidney has excreted most of the HCO₃⁻ it built (HCO₃⁻ now ${r0(s.H)}). If the patient were volume or Cl⁻ depleted, this would take longer.`};
+    return {cls:'mixed',html:`<span class="vt">${emia(s.pH)} · metabolic alkalosis (post-hypercapnic)</span><br>PaCO₂ is ${r0(s.P)} but HCO₃⁻ is still ${r0(s.H)}: the HCO₃⁻ the kidney built over 3 days is now unopposed. The ventilator sets PaCO₂, so the lungs cannot compensate, and the kidney needs days to excrete it.`};
+  }
+  if(!e) return {cls:'',html:hdr};
+  if(!started(s)) return {cls:'',html:'<span class="vt">Just starting</span><br>The disorder is only beginning; values are still close to normal.'};
+  let cls='ok', txt='';
+  if(e.kind==='P'){
+    const lo=e.mid-2, hi=e.mid+2, m=s.P;
+    const exp=`Expected PaCO₂ (${e.name}): <b>${r0(lo)} to ${r0(hi)}</b>. Measured: <b>${r0(m)}</b>.`;
+    if(m>=lo-0.4&&m<=hi+0.4) txt=exp+' In range: appropriate respiratory compensation.';
+    else if(s.frame==='metAcid'){
+      if(m>hi){ if(!lungSet){cls='wait';txt=exp+' Too high for now because the lungs are still catching up; the full response takes 12 to 24 h.';}
+        else {cls='mixed';txt=exp+' Higher than predicted: a respiratory acidosis is also present (mixed).';} }
+      else {cls='mixed';txt=exp+' Lower than Winter\'s predicts: a primary respiratory alkalosis is also present (mixed).';}
+    } else {
+      if(m<lo){ if(!lungSet){cls='wait';txt=exp+' Lungs still adjusting.';} else {cls='mixed';txt=exp+' Lower than predicted: a respiratory alkalosis is also present.';} }
+      else {cls='mixed';txt=exp+' Higher than predicted: a respiratory acidosis is also present.';}
+    }
+  } else {
+    const lo=Math.min(e.acute,e.chronic)-2, hi=Math.max(e.acute,e.chronic)+2, m=s.H;
+    const frac=Math.abs(s.dT)>0.05?s.d/s.dT:0;
+    const exp=`Expected HCO₃⁻: acute <b>${r0(e.acute)}</b>, chronic <b>${r0(e.chronic)}</b> (± 2). Measured: <b>${r0(m)}</b>.`;
+    if(m>=lo-0.3&&m<=hi+0.3){
+      txt=exp+' '+(frac<0.25?'Sits on the acute line: buffers only, the kidney has barely started.':frac>0.85?'Sits on the chronic line: the kidney has finished (3 to 5 days).':`In between: the kidney is about ${Math.round(frac*100)}% of the way from the acute to the chronic line.`);
+    } else if(!bufSet){cls='wait';txt=exp+' Blood buffers still shifting (minutes).';}
+    else if(s.frame==='respAcid'){cls='mixed';txt=exp+(m>hi?' Higher than even the chronic rule: a metabolic alkalosis is also present.':' Lower than even the acute rule: a metabolic acidosis is also present.');}
+    else {cls='mixed';txt=exp+(m<lo?' Lower than even the chronic rule: a metabolic acidosis is also present (mixed).':' Higher than even the acute rule: a metabolic alkalosis is also present.');}
+  }
+  // anion gap and delta-delta
+  let ag='';
+  const cl=`Cl⁻ ${r0(s.Cl)} (normal 104).`;
+  if(s.frame==='metAcid'){
+    if(s.AG>13){
+      if(Math.abs(s.Pp)>2) ag=`<br>Anion gap ${r0(s.AG)}, high. ${cl} Delta-delta not used here: a primary respiratory process is also moving HCO₃⁻, so not all of the HCO₃⁻ drop comes from the gap.`;
+      else { const dd=(s.AG-12)/Math.max(0.5,24-s.H);
+        const interp=24-s.H<1?'HCO₃⁻ is not even low: a metabolic alkalosis is hiding the acidosis.':dd<0.4?'Normal-gap acidosis dominates.':dd<0.8?'High gap plus normal gap metabolic acidosis.':dd<=2?'Pure high anion gap metabolic acidosis.':'High gap metabolic acidosis plus a metabolic alkalosis (HCO₃⁻ higher than the gap explains).';
+        ag=`<br>Anion gap ${r0(s.AG)} (high). Delta-delta = ${r0(s.AG-12)} ÷ ${r0(24-s.H)} = <b>${(dd).toFixed(1)}</b>: ${interp}`; if(dd>2) cls='mixed'; }
+    } else ag=`<br>Anion gap ${r0(s.AG)} (normal). ${cl}`+(s.Cl>108?' Hyperchloremic.':'');
+  } else if(s.frame==='metAlk') ag=`<br>${cl}`+(s.Cl<100?' Low: Cl⁻ was lost with the HCl.':'');
+  return {cls,html:hdr+txt+ag};
+}
+function frameName(f,sc){if(!['metAcid','metAlk','respAcid','respAlk'].includes(f)) return '';return {metAcid:'metabolic acidosis',metAlk:'metabolic alkalosis',respAcid:'respiratory acidosis',respAlk:'respiratory alkalosis'}[f]+(sc.group&&sc.group.startsWith('Mixed')&&f!=='respAlk'?' (check for a second disorder)':'');}
+
+// ================= organ captions =================
+function lungState(sc,s){
+  const vent=40/s.P, pv=Math.round(vent*100);
+  if(Math.abs(s.Pp)>1.5){
+    let t=`This is where the problem starts: ${sc.lungCause}. Alveolar ventilation is about ${pv}% of normal, so CO₂ ${s.Pp>0?'builds up':'is blown off'}.`;
+    if(s.pc<-1) t+=' On top of that, the acidosis pushes breathing even higher.';
+    return {cause:true,vent,short:`ventilation ${pv}%`,text:t,level:Math.min(1,Math.abs(vent-1)*1.5)};
+  }
+  if(Math.abs(s.pc)>0.8){
+    const frac=Math.abs(s.PcT)>0.3?s.pc/s.PcT:1;
+    let t=`Compensating: chemoreceptors sense ${s.pc<0?'acidic':'alkaline'} blood and ${s.pc<0?'speed up':'slow'} breathing. Ventilation about ${pv}% of normal, ${s.pc<0?'blowing off':'holding on to'} CO₂. `;
+    t+=frac>0.95?'At the target.':`About ${Math.round(Math.min(1,frac)*100)}% of the way to the target`+(frac<0.9?' (peripheral chemoreceptors act in minutes; the full response waits 12 to 24 h for the brain\'s fluid to catch up).':'.');
+    if(s.pc>0) t+=' Hypoventilation is limited by falling O₂, so this response stays modest.';
+    return {vent,short:`ventilation ${pv}%`,text:t,level:Math.min(1,Math.abs(vent-1)*1.5+0.15)};
+  }
+  return {vent,short:'breathing normally',text:Math.abs(s.PcT)>1?'About to respond.':'Breathing normally.',level:0};
+}
+function kidneyState(sc,s){
+  const sal=sc.ev.find(e=>e.saline&&s.t>=e.t+5);
+  if(Math.abs(s.Pp)>1){
+    const frac=Math.abs(s.dT)>0.05?s.d/s.dT:0, pct=Math.round(Math.min(1,frac)*100);
+    if(s.Pp<-1&&s.Hm<-2) return {level:0.3,dir:'urine',short:'mixed signals',text:'Two opposite disorders: the respiratory alkalosis says excrete HCO₃⁻, the new acid load says make more NH₄⁺. The model follows the respiratory rule for the kidney; real kidneys respond to the net pH, which is close to normal here.'};
+    if(frac<0.1) return {level:0.05,short:'not yet',text:`Not yet. The kidney needs days. The small HCO₃⁻ change so far (${s.c>0?'+':''}${r1(s.c)}) is chemical buffering in the blood, which is what the acute rule describes.`};
+    if(s.Pp>0) return {level:Math.min(1,0.25+s.d/4),dir:'blood',chips:['HCO₃⁻','NH₄⁺'],short:'making new HCO₃⁻',text:`Making new HCO₃⁻: proximal tubule cells break down more glutamine and excrete NH₄⁺, and type A intercalated cells secrete more H⁺, carried out as titratable acid (H₂PO₄⁻). Every H⁺ excreted leaves a new HCO₃⁻ in the blood. About ${pct}% of the way from the acute to the chronic line.`};
+    return {level:Math.min(1,0.25-s.d/4),dir:'urine',chips:['HCO₃⁻'],short:'excreting HCO₃⁻',text:`Excreting HCO₃⁻: less H⁺ secretion means less filtered HCO₃⁻ is reclaimed, and type B intercalated cells secrete HCO₃⁻ in exchange for Cl⁻. About ${pct}% of the way from the acute to the chronic line.`};
+  }
+  if(s.d>0.3) return {level:Math.min(1,s.d/4),dir:'urine',chips:['HCO₃⁻'],short:'clearing HCO₃⁻',text:'Breathing is normal now, but the HCO₃⁻ the kidney built is still there. It is excreted over days (longer if the patient is volume or Cl⁻ depleted).'};
+  if(s.d<-0.3) return {level:Math.min(1,-s.d/4),dir:'blood',chips:['HCO₃⁻'],short:'rebuilding HCO₃⁻',text:'Breathing is normal now; the kidney rebuilds the HCO₃⁻ it let go.'};
+  if(s.Hm<-2&&sc.kidAcid){
+    const a=s.amm, w=a<0.2?'starting to rise':a<0.8?'rising':'near its peak';
+    let t=`NH₄⁺ excretion ${w} (it takes about 5 days to peak): proximal tubule cells break down more glutamine into NH₄⁺ plus a new HCO₃⁻, and the NH₄⁺ is trapped in the urine. The new HCO₃⁻ helps, but the acid keeps coming, so HCO₃⁻ stays low. Type A intercalated cells also secrete more H⁺.`;
+    if(sc.uag) t+=' Because NH₄⁺ (with Cl⁻) floods the urine, the urine anion gap (Na⁺ + K⁺ − Cl⁻) turns negative: the kidney is working, so the cause is outside it.';
+    return {level:0.2+0.8*a,dir:'blood',chips:['HCO₃⁻','NH₄⁺'],short:'more NH₄⁺ out',text:t};
+  }
+  if(s.Hm>2){
+    if(sal) return {level:0.9,dir:'urine',chips:['HCO₃⁻'],short:'excreting HCO₃⁻',text:'Saline restored volume and Cl⁻. With Cl⁻ back in the distal lumen, type B intercalated cells secrete HCO₃⁻ in exchange for Cl⁻, and less NaCl is grabbed upstream. HCO₃⁻ falls toward 24.'};
+    return {level:0,blocked:true,short:'held back',text:'The kidney normally dumps extra HCO₃⁻ easily, but here it cannot. Volume loss makes the proximal tubule reabsorb NaCl (and HCO₃⁻) avidly, so little Cl⁻ reaches the type B intercalated cells, which can only secrete HCO₃⁻ in exchange for Cl⁻. Aldosterone and low K⁺ push H⁺ secretion on top. The alkalosis is maintained.'};
+  }
+  return {level:0,short:'baseline',text:'Baseline: reclaiming filtered HCO₃⁻ (mostly in the proximal tubule) and excreting the day\'s acid load as NH₄⁺ and titratable acid.'};
+}
+
+// ================= drawing helpers =================
+const NSV='http://www.w3.org/2000/svg';
+function el(t,a,p){const e=document.createElementNS(NSV,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+function tx(p,x,y,s,a={}){const e=el('text',Object.assign({x,y,'font-size':12,fill:'var(--ink)'},a),p);e.textContent=s;return e;}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let NARROW=false;
+
+// ================= stage: body + seesaw =================
+const stage=document.getElementById('stage');
+let G={};
+function buildStage(){
+  stage.innerHTML='';
+  stage.setAttribute('viewBox',NARROW?'0 0 380 620':'0 0 720 300');
+  const defs=el('defs',{},stage);
+  const pat=el('pattern',{id:'hatch',width:7,height:7,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
+  el('line',{x1:0,y1:0,x2:0,y2:7,stroke:'var(--ink)','stroke-width':1.6,opacity:.45},pat);
+  let body=el('g',{transform:NARROW?'translate(0,6)':'translate(0,0)'},stage);
+  const see=el('g',{transform:NARROW?'translate(10,316)':'translate(360,0)'},stage);
+  // ---- body (local 360 x 300); anatomy shifted right so the labels have room
+  const lab=body; body=el('g',{transform:'translate(44,0)'},lab);
+  el('circle',{cx:180,cy:30,r:20,fill:'var(--organ)',stroke:'var(--organline)','stroke-width':1.5},body);
+  el('path',{d:'M110 70 Q180 52 250 70 Q272 78 276 110 L268 288 L92 288 L84 110 Q88 78 110 70 Z',fill:'none',stroke:'var(--organline)','stroke-width':1.5},body);
+  el('path',{d:'M180 50 L180 92 M180 92 L152 104 M180 92 L208 104',stroke:'var(--organline)','stroke-width':4,'stroke-linecap':'round',fill:'none'},body);
+  G.lungG=el('g',{},body);
+  const lungPath=(cx,flip)=>`M${cx} 92 C ${cx+flip*34} 92 ${cx+flip*40} 140 ${cx+flip*36} 170 C ${cx+flip*30} 182 ${cx-flip*6} 182 ${cx-flip*14} 172 C ${cx-flip*20} 150 ${cx-flip*14} 100 ${cx} 92 Z`;
+  G.lungGlow=[];G.lungs=[];G.lungHatch=[];
+  for(const [cx,fl] of [[150,-1],[210,1]]){
+    G.lungGlow.push(el('path',{d:lungPath(cx,fl),fill:'none',stroke:'var(--co2)','stroke-width':10,opacity:0,'stroke-linejoin':'round'},G.lungG));
+    G.lungs.push(el('path',{d:lungPath(cx,fl),fill:'var(--co2-soft)',stroke:'var(--co2)','stroke-width':2},G.lungG));
+    G.lungHatch.push(el('path',{d:lungPath(cx,fl),fill:'url(#hatch)',opacity:0},G.lungG));
+  }
+  el('path',{d:'M100 188 Q180 160 260 188',stroke:'var(--organline)','stroke-width':1.5,fill:'none','stroke-dasharray':'4 3'},body);
+  // aorta (blood) and urinary tract
+  el('line',{x1:180,y1:190,x2:180,y2:280,stroke:'var(--organline)','stroke-width':6,'stroke-linecap':'round'},body);
+  tx(body,186,202,'blood',{'font-size':10.5,fill:'var(--muted)'});
+  el('path',{d:'M140 252 Q150 272 170 282 M220 252 Q210 272 190 282',stroke:'var(--organline)','stroke-width':1.5,fill:'none'},body);
+  el('ellipse',{cx:180,cy:286,rx:14,ry:7,fill:'var(--organ)',stroke:'var(--organline)'},body);
+  tx(body,180,300,'urine',{'font-size':10.5,fill:'var(--muted)','text-anchor':'middle'});
+  G.kidGlow=[];G.kids=[];
+  const kid=(cx,fl)=>`M${cx} 205 C ${cx+fl*22} 205 ${cx+fl*24} 250 ${cx} 252 C ${cx-fl*20} 252 ${cx-fl*20} 236 ${cx-fl*8} 228 C ${cx-fl*16} 222 ${cx-fl*18} 205 ${cx} 205 Z`;
+  for(const [cx,fl] of [[140,-1],[220,1]]){
+    G.kidGlow.push(el('path',{d:kid(cx,fl),fill:'none',stroke:'var(--hco3)','stroke-width':10,opacity:0},body));
+    G.kids.push(el('path',{d:kid(cx,fl),fill:'var(--hco3-soft)',stroke:'var(--hco3)','stroke-width':2},body));
+  }
+  G.kidX=[];
+  for(const cx of [140,220]) G.kidX.push(el('path',{d:`M${cx-9} 220 l18 18 M${cx+9} 220 l-18 18`,stroke:'var(--ink)','stroke-width':2.2,opacity:0},body));
+  tx(lab,6,112,'LUNGS',{'font-weight':800,'font-size':11,fill:'var(--muted)'});
+  G.lungLbl=tx(lab,6,128,'',{'font-weight':700,'font-size':12.5});
+  G.lungCause=tx(lab,6,144,'',{'font-weight':800,'font-size':11});
+  tx(lab,6,222,'KIDNEYS',{'font-weight':800,'font-size':11,fill:'var(--muted)'});
+  G.kidLbl=tx(lab,6,238,'',{'font-weight':700,'font-size':12.5});
+  G.chipL=el('g',{},body);
+  G.co2L=el('g',{},body);
+  // ---- seesaw (local 360 x 300)
+  G.px=180;G.py=200;
+  el('path',{d:'M180 200 L158 252 L202 252 Z',fill:'var(--line)',stroke:'var(--muted)'},see);
+  // pH arc
+  const R=128, ang=p=>Math.max(-32,Math.min(32,(p-7.4)*60));
+  for(const p of [7.0,7.2,7.4,7.6,7.8]){
+    const a=ang(p)*Math.PI/180, x1=180+Math.sin(a)*R, y1=200-Math.cos(a)*R, x2=180+Math.sin(a)*(R+8), y2=200-Math.cos(a)*(R+8);
+    el('line',{x1,y1,x2,y2,stroke:'var(--muted)','stroke-width':p===7.4?2.5:1.2},see);
+    tx(see,180+Math.sin(a)*(R+20),200-Math.cos(a)*(R+20)+4,p.toFixed(1),{'text-anchor':'middle','font-size':11,fill:'var(--muted)','font-weight':p===7.4?800:400});
+  }
+  const arc=a=>[180+Math.sin(a*Math.PI/180)*R,200-Math.cos(a*Math.PI/180)*R];
+  const [ax1,ay1]=arc(-32),[ax2,ay2]=arc(32);
+  el('path',{d:`M${ax1} ${ay1} A ${R} ${R} 0 0 1 ${ax2} ${ay2}`,fill:'none',stroke:'var(--line)','stroke-width':6},see);
+  tx(see,24,70,'more acid',{'font-size':11,fill:'var(--muted)'});
+  tx(see,336,70,'more alkaline',{'font-size':11,fill:'var(--muted)','text-anchor':'end'});
+  G.needle=el('line',{x1:180,y1:200,x2:180,y2:200-R+6,stroke:'var(--ink)','stroke-width':2.5,'stroke-linecap':'round'},see);
+  G.beam=el('g',{},see);
+  el('rect',{x:50,y:196,width:260,height:8,rx:4,fill:'var(--ink)'},G.beam);
+  el('circle',{cx:180,cy:200,r:5,fill:'var(--panel)',stroke:'var(--ink)','stroke-width':2},see);
+  G.panL=el('g',{},see); G.panR=el('g',{},see);
+  G.pHtxt=tx(see,180,22,'pH 7.40',{'text-anchor':'middle','font-size':16,'font-weight':800});
+  G.ratio=tx(see,180,276,'',{'text-anchor':'middle','font-size':12});
+  G.ratio2=tx(see,180,292,'',{'text-anchor':'middle','font-size':11,fill:'var(--muted)'});
+  G.see=see; G.body=body;
+}
+function drawPan(g,x,y,n,col,soft,label,val){
+  g.innerHTML='';
+  el('line',{x1:x,y1:y,x2:x,y2:y+14,stroke:'var(--muted)'},g);
+  el('path',{d:`M${x-34} ${y+14} L${x+34} ${y+14} L${x+26} ${y+22} L${x-26} ${y+22} Z`,fill:'var(--line)',stroke:'var(--muted)'},g);
+  for(let i=0;i<n;i++){const col2=i%3, row=Math.floor(i/3);
+    el('rect',{x:x-21+col2*14,y:y+14-9-row*9.5,width:12,height:8,rx:1.5,fill:soft,stroke:col,'stroke-width':1.3},g);}
+  const top=y+14-9-Math.ceil(n/3)*9.5;
+  tx(g,x,top-16,label,{'text-anchor':'middle','font-size':11,'font-weight':700,fill:col,class:'halo'});
+  tx(g,x,top-3,val,{'text-anchor':'middle','font-size':11.5,'font-weight':700,class:'halo'});
+}
+function drawSeesaw(s){
+  const theta=Math.max(-32,Math.min(32,(s.pH-7.4)*60)), a=theta*Math.PI/180;
+  G.beam.setAttribute('transform',`rotate(${theta.toFixed(2)} 180 200)`);
+  G.needle.setAttribute('transform',`rotate(${theta.toFixed(2)} 180 200)`);
+  const lx=180-125*Math.cos(a), ly=200-125*Math.sin(a), rx=180+125*Math.cos(a), ry=200+125*Math.sin(a);
+  drawPan(G.panL,lx,ly,Math.max(1,Math.round(s.P/5)),'var(--co2)','var(--co2-soft)','CO₂ (0.03×PaCO₂)',(0.03*s.P).toFixed(2));
+  drawPan(G.panR,rx,ry,Math.max(1,Math.round(s.H/3)),'var(--hco3)','var(--hco3-soft)','HCO₃⁻',r1(s.H));
+  G.pHtxt.textContent='pH '+s.pH.toFixed(2);
+  const ratio=s.H/(0.03*s.P);
+  G.ratio.textContent=`HCO₃⁻ : dissolved CO₂ = ${ratio.toFixed(1)} : 1 (normal 20 : 1)`;
+  G.ratio2.textContent=Math.abs(ratio-20)<0.6?'balanced':ratio<20?'tilted toward acid':'tilted toward alkaline';
+}
+// organ animation state
+let breathPh=0, chips=[], co2s=[], lastNow=performance.now(), LS=null, KS=null;
+function drawOrgans(s){
+  LS=lungState(cur.sc,s); KS=kidneyState(cur.sc,s);
+  G.lungGlow.forEach(g=>g.setAttribute('opacity',(LS.level*0.55).toFixed(2)));
+  G.lungHatch.forEach(g=>g.setAttribute('opacity',LS.cause?1:0));
+  G.lungLbl.textContent=LS.short;
+  G.lungCause.textContent=LS.cause?'WHERE IT STARTS':'';
+  G.kidGlow.forEach(g=>g.setAttribute('opacity',(KS.level*0.6).toFixed(2)));
+  G.kidX.forEach(g=>g.setAttribute('opacity',KS.blocked?0.8:0));
+  G.kidLbl.textContent=KS.short;
+  document.getElementById('lungCap').textContent=' '+LS.text;
+  document.getElementById('kidCap').textContent=' '+KS.text;
+}
+function animOrgans(now){
+  const dt=Math.min(0.05,(now-lastNow)/1000); lastNow=now;
+  if(!LS||!G.lungG) return;
+  const vent=LS.vent, rate=Math.max(0.08,Math.min(0.9,0.25*vent));
+  if(!RM){
+    breathPh+=dt*rate*2*Math.PI;
+    const sc=1+Math.min(0.09,0.04*vent)*Math.sin(breathPh);
+    G.lungG.setAttribute('transform',`translate(180 135) scale(${sc.toFixed(3)}) translate(-180 -135)`);
+    // CO2 leaving through the airway, more with more ventilation
+    if(Math.random()<dt*2.2*vent) co2s.push({k:0,x:180+(Math.random()-.5)*10,e:tx(G.co2L,0,0,'CO₂',{'font-size':10,fill:'var(--co2)','font-weight':700,'text-anchor':'middle'})});
+    co2s=co2s.filter(c=>{c.k+=dt*0.7;const y=86-c.k*80;c.e.setAttribute('x',(c.x+c.k*30).toFixed(1));c.e.setAttribute('y',y.toFixed(1));c.e.setAttribute('opacity',Math.max(0,1-c.k).toFixed(2));if(c.k>=1){c.e.remove();return false;}return true;});
+    // kidney chips
+    if(KS&&KS.level>0.1&&KS.chips&&Math.random()<dt*2.6*KS.level){
+      const kx=Math.random()<0.5?140:220, lab=KS.chips[Math.floor(Math.random()*KS.chips.length)];
+      const toBlood=lab==='HCO₃⁻'&&KS.dir==='blood';
+      const isH=lab==='HCO₃⁻';
+      chips.push({k:0,kx,toBlood,e:tx(G.chipL,0,0,lab,{'font-size':10,'font-weight':700,fill:isH?'var(--hco3)':'var(--ink)','text-anchor':'middle',class:'halo'})});
+    }
+    chips=chips.filter(c=>{c.k+=dt*0.55;let x,y;
+      if(c.toBlood){x=c.kx+(180-c.kx)*c.k;y=228-c.k*10;} else {x=c.kx+(180-c.kx)*c.k;y=240+c.k*44;}
+      c.e.setAttribute('x',x.toFixed(1));c.e.setAttribute('y',y.toFixed(1));c.e.setAttribute('opacity',Math.max(0,1-c.k*c.k).toFixed(2));
+      if(c.k>=1){c.e.remove();return false;}return true;});
+  }
+}
+
+// ================= chart =================
+const chart=document.getElementById('chart');
+let C={};
+const STRIPS=[
+  {key:'pH',lo:6.95,hi:7.7,ticks:[7.0,7.2,7.4,7.6],norm:7.4,col:'var(--ink)',lab:'pH',fmt:v=>v.toFixed(1)},
+  {key:'P',lo:10,hi:80,ticks:[20,40,60,80],norm:40,col:'var(--co2)',lab:'PaCO₂',fmt:v=>v},
+  {key:'H',lo:5,hi:45,ticks:[10,24,40],norm:24,col:'var(--hco3)',lab:'HCO₃⁻',fmt:v=>v}
+];
+function buildChart(){
+  chart.innerHTML='';
+  const W=NARROW?420:720, ML=NARROW?44:54, MR=NARROW?58:66, MT=30, SH=NARROW?84:76, GAP=14, HH=MT+3*SH+2*GAP+34;
+  chart.setAttribute('viewBox',`0 0 ${W} ${HH}`);
+  const pw=W-ML-MR, X=u=>ML+u*pw;
+  C={W,ML,MR,MT,SH,GAP,HH,pw,X};
+  const fs=NARROW?12:11.5;
+  // time zones
+  el('rect',{x:X(0),y:MT-4,width:X(0.5)-X(0),height:3*SH+2*GAP+8,fill:'var(--band)'},chart);
+  el('rect',{x:X(0.5),y:MT-4,width:X(1)-X(0.5),height:3*SH+2*GAP+8,fill:'var(--bandH)'},chart);
+  tx(chart,X(0.25),MT-10,'Lungs act: minutes to hours',{'text-anchor':'middle','font-size':fs,'font-weight':700,fill:'var(--co2)'});
+  tx(chart,X(0.75),MT-10,'Kidneys act: days 1 to 5',{'text-anchor':'middle','font-size':fs,'font-weight':700,fill:'var(--hco3)'});
+  C.strips=STRIPS.map((st,i)=>{
+    const y0=MT+i*(SH+GAP), Y=v=>y0+SH-(Math.max(st.lo,Math.min(st.hi,v))-st.lo)/(st.hi-st.lo)*SH;
+    el('rect',{x:X(0),y:y0,width:pw,height:SH,fill:'none',stroke:'var(--line)'},chart);
+    for(const t of st.ticks){el('line',{x1:X(0)-4,x2:X(0),y1:Y(t),y2:Y(t),stroke:'var(--muted)'},chart);
+      tx(chart,X(0)-6,Y(t)+4,st.fmt(t),{'text-anchor':'end','font-size':fs-1,fill:'var(--muted)'});}
+    el('line',{x1:X(0),x2:X(1),y1:Y(st.norm),y2:Y(st.norm),stroke:'var(--muted)','stroke-dasharray':'1.5 3'},chart);
+    tx(chart,X(0)+4,y0+12,st.lab,{'font-size':fs,'font-weight':800,fill:st.col,class:'halo'});
+    const g={st,y0,Y};
+    g.band=el('g',{},chart);
+    g.exp=el('g',{},chart);
+    g.ghost=el('polyline',{fill:'none',stroke:st.col,'stroke-width':2,opacity:.22},chart);
+    g.done=el('polyline',{fill:'none',stroke:st.col,'stroke-width':2.6,'stroke-linejoin':'round'},chart);
+    g.dot=el('circle',{r:4.5,fill:st.col,stroke:'var(--panel)','stroke-width':1.5},chart);
+    return g;
+  });
+  // x axis
+  const yb=MT+3*SH+2*GAP;
+  const ticks=[[0,'0'],[5,'5 min'],[15,'15 min'],[60,'1 h'],[360,'6 h'],[1440,'1 d'],[2880,'2 d'],[4320,'3 d'],[5760,'4 d'],[7200,'5 d']];
+  for(const [t,l] of ticks){ if(NARROW&&(t===5||t===2880||t===5760)) continue;
+    el('line',{x1:X(uOf(t)),x2:X(uOf(t)),y1:MT-4,y2:yb+4,stroke:'var(--line)'},chart);
+    tx(chart,X(uOf(t)),yb+18,l,{'text-anchor':'middle','font-size':fs-1,fill:'var(--muted)'});}
+  C.marks=el('g',{},chart);
+  C.cursor=el('line',{y1:MT-4,y2:yb+4,stroke:'var(--ink)','stroke-width':1.5},chart);
+  // hit area for scrubbing
+  C.hit=el('rect',{x:X(0)-6,y:0,width:pw+12,height:HH,fill:'transparent'},chart);
+}
+function fillChart(){
+  const S=cur.S, X=C.X, hide=quiz.hideFuture;
+  C.marks.innerHTML='';
+  for(const e of cur.sc.ev) if(e.mark&&e.t>0){const x=X(uOf(e.t));
+    el('line',{x1:x,x2:x,y1:C.MT-4,y2:C.MT+3*C.SH+2*C.GAP+4,stroke:'var(--ink)','stroke-dasharray':'5 4','stroke-width':1.2},C.marks);
+    tx(C.marks,x+4,C.MT+3*C.SH+2*C.GAP-4,e.mark,{'font-size':11,'font-weight':700,class:'halo'});}
+  for(const g of C.strips){
+    const k=g.st.key;
+    g.ghost.setAttribute('points',hide?'':S.map((s,i)=>`${X(i/NS).toFixed(1)},${g.Y(k==='pH'?pHof(s.H,s.P):s[k]).toFixed(1)}`).join(' '));
+    g.band.innerHTML='';g.exp.innerHTML='';
+    if(hide) continue;
+    // expected-value lines, broken where the applicable rule changes
+    let segs=[], curSeg=null;
+    S.forEach((s,i)=>{const st={...s,pH:pHof(s.H,s.P)}, e=started(s)?expected(st):null;
+      const kind=e?e.kind:null;
+      if(!curSeg||curSeg.frame!==s.frame||(!e&&curSeg.pts.length)){curSeg={frame:s.frame,kind,pts:[]};segs.push(curSeg);}
+      if(e){curSeg.kind=kind; curSeg.pts.push({u:i/NS,e});}});
+    segs=segs.filter(sg=>sg.pts.length>1);
+    segs.forEach((sg,si)=>{
+      const last=si===segs.length-1, end=sg.pts[sg.pts.length-1];
+      if(k==='P'&&sg.kind==='P'){
+        const top=sg.pts.map(p=>`${X(p.u).toFixed(1)},${g.Y(p.e.mid+2).toFixed(1)}`), bot=sg.pts.slice().reverse().map(p=>`${X(p.u).toFixed(1)},${g.Y(p.e.mid-2).toFixed(1)}`);
+        el('polygon',{points:top.concat(bot).join(' '),fill:'var(--band)'},g.band);
+        el('polyline',{points:sg.pts.map(p=>`${X(p.u).toFixed(1)},${g.Y(p.e.mid).toFixed(1)}`).join(' '),fill:'none',stroke:'var(--co2)','stroke-dasharray':'6 4','stroke-width':1.6},g.exp);
+        if(last) tx(g.exp,X(end.u)+4,g.Y(end.e.mid)+4,end.e.name,{'font-size':11,fill:'var(--co2)','font-weight':700});
+      }
+      if(k==='H'&&sg.kind==='H'){
+        for(const which of ['acute','chronic']){
+          el('polyline',{points:sg.pts.map(p=>`${X(p.u).toFixed(1)},${g.Y(p.e[which]).toFixed(1)}`).join(' '),fill:'none',stroke:'var(--hco3)','stroke-dasharray':which==='acute'?'2 3':'7 4','stroke-width':1.6},g.exp);
+          if(last){const yA=g.Y(end.e.acute), yC=g.Y(end.e.chronic), up=end.e.chronic>end.e.acute;
+            const y=which==='acute'?yA+(up?9:-3):yC+(up?-3:9);
+            tx(g.exp,X(end.u)+4,y,which,{'font-size':11,fill:'var(--hco3)','font-weight':700});}
+          else { const p0=sg.pts[0]; if(which==='chronic') tx(g.exp,X(p0.u)+3,g.Y(p0.e.chronic)-4,'chronic',{'font-size':10,fill:'var(--hco3)'}); }
+        }
+      }
+    });
+  }
+}
+function updateChartCursor(u){
+  const X=C.X, S=cur.S, idx=Math.round(u*NS);
+  C.cursor.setAttribute('x1',X(u));C.cursor.setAttribute('x2',X(u));
+  const s=stateAtU(S,u);
+  for(const g of C.strips){
+    const k=g.st.key, pts=[];
+    for(let i=0;i<=idx;i++){const q=S[i];pts.push(`${X(i/NS).toFixed(1)},${g.Y(k==='pH'?pHof(q.H,q.P):q[k]).toFixed(1)}`);}
+    pts.push(`${X(u).toFixed(1)},${g.Y(s[k]).toFixed(1)}`);
+    g.done.setAttribute('points',pts.join(' '));
+    g.dot.setAttribute('cx',X(u));g.dot.setAttribute('cy',g.Y(s[k]));
+  }
+}
+let dragging=false;
+function scrubAt(ev){const r=chart.getBoundingClientRect(), sx=C.W/r.width, x=(ev.clientX-r.left)*sx;
+  setU(Math.max(0,Math.min(1,(x-C.ML)/C.pw))); }
+chart.addEventListener('pointerdown',e=>{if(mode==='quiz'&&quiz.hideFuture)return;dragging=true;playing=null;scrubAt(e);});
+window.addEventListener('pointermove',e=>{if(dragging)scrubAt(e);});
+window.addEventListener('pointerup',()=>dragging=false);
+
+// ================= state + render =================
+let cur={key:'dka',sc:SC.dka,S:null}, U=0, playing=null, mode='watch';
+const quiz={hideFuture:false};
+function setDelta(id,v,norm,fmt){const d=v-norm, e=document.getElementById(id);
+  e.textContent=Math.abs(d)<(id==='dPH'?0.005:0.5)?'normal':(d>0?'▲ up ':'▼ down ')+fmt(Math.abs(d));}
+function render(){
+  const s=stateAtU(cur.S,U);
+  document.getElementById('u').value=Math.round(U*1000);
+  document.getElementById('tl').textContent=tLabel(s.t);
+  document.getElementById('rPH').textContent=s.pH.toFixed(2);
+  document.getElementById('rP').textContent=r0(s.P);
+  document.getElementById('rH').textContent=r0(s.H);
+  document.getElementById('rAG').textContent=r0(s.AG);
+  setDelta('dPH',s.pH,7.4,v=>v.toFixed(2));setDelta('dP',s.P,40,v=>r0(v));setDelta('dH',s.H,24,v=>r0(v));setDelta('dAG',s.AG,12,v=>r0(v));
+  drawSeesaw(s); drawOrgans(s); updateChartCursor(U);
+  // phase caption: the newest insult that is still settling, else the steady line
+  let cap='';
+  for(const e of cur.sc.ev) if(s.t>=e.t&&s.t<e.t+Math.max(4*e.tau,60)) cap=e.cap;
+  if(!cap) cap=s.t<0.5?'Normal. Press Play.':cur.sc.steady;
+  document.getElementById('phase').innerHTML=`<b>${tLabel(s.t)} ·</b> ${cap}`;
+  const v=(mode==='quiz'&&quiz.hideFuture)?{cls:'',html:'<span class="vt">Hidden</span><br>Make your predictions, then press Play and check.'}:verdict(s,cur.sc);
+  const vb=document.getElementById('verdict'); vb.className='verdict '+v.cls; vb.innerHTML=v.html;
+}
+function setU(u){U=Math.max(0,Math.min(1,u)); render(); if(quiz.onU) quiz.onU(U);}
+function load(key){
+  cur={key,sc:SC[key],S:simulate(SC[key])};
+  chips.forEach(c=>c.e.remove());chips=[];
+  fillChart(); U=0; render();
+  document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',b.dataset.k===key));
+  if(mode==='watch') showInfo();
+}
+function play(to=1){
+  if(U>=to-0.001) U=0;
+  if(RM){setU(to); if(playing&&playing.onEnd) playing.onEnd(); playing=null; return;}
+  playing={from:U,to,t0:performance.now(),dur:Math.max(1200,17000*(to-U))};
+}
+function loop(now){
+  if(playing){const k=Math.min(1,(now-playing.t0)/playing.dur); setU(playing.from+(playing.to-playing.from)*k);
+    if(k>=1){const p=playing; playing=null; if(p.onEnd)p.onEnd();}}
+  document.getElementById('play').textContent=playing?'❚❚ Pause':'▶ Play';
+  animOrgans(now);
+  requestAnimationFrame(loop);
+}
+document.getElementById('play').onclick=()=>{ if(mode==='quiz'&&quiz.hideFuture) return; if(playing){playing=null;return;} play(1); };
+document.getElementById('replay').onclick=()=>{ if(mode==='quiz'&&quiz.hideFuture) return; U=0; play(1); };
+document.getElementById('u').oninput=e=>{ if(mode==='quiz'&&quiz.hideFuture){e.target.value=Math.round(U*1000);return;} playing=null; setU(e.target.value/1000); };
+
+// ================= presets + info =================
+const pres=document.getElementById('presets');
+pres.innerHTML=GROUPS.map(g=>`<div class="grp">${g}</div><div class="quick">${Object.entries(SC).filter(([k,s])=>!s.hidden&&s.group===g).map(([k,s])=>`<button data-k="${k}">${s.name}</button>`).join('')}</div>`).join('');
+pres.querySelectorAll('button').forEach(b=>b.onclick=()=>{load(b.dataset.k);play(1);});
+const info=document.getElementById('info');
+function showInfo(){
+  const sc=cur.sc;
+  info.innerHTML=`<span class="tag">${sc.tag}</span><h2>${sc.name}</h2><div>${sc.story}</div>
+  <dl><dt>The rule</dt><dd>${sc.rule}</dd><dt>Watch for</dt><dd>${sc.watch}</dd></dl>`;
+}
+
+// ================= quiz =================
+const QZ=[
+ {k:'dka',stem:'A 19-year-old with type 1 diabetes has missed insulin for two days. Ketoacids keep accumulating, and nothing is treated over the next 4 days.',why:'HCO₃⁻ falls first (the primary change). The lungs blow off CO₂ within minutes, so PaCO₂ is already down at hour 1 and on the Winter\'s line by day 1. pH stays low because compensation never fully corrects.'},
+ {k:'diarrhea',stem:'A traveler develops profuse watery diarrhea that continues for days.',why:'Stool HCO₃⁻ loss drops HCO₃⁻. Ventilation rises and PaCO₂ falls by Winter\'s formula. pH improves but stays low.'},
+ {k:'vomit',stem:'A patient with a gastric outlet obstruction vomits repeatedly for days and receives no fluids.',why:'HCl loss raises HCO₃⁻. Breathing slows, so PaCO₂ rises by about 0.7 per 1 rise in HCO₃⁻. Volume and Cl⁻ depletion keep the kidney from excreting the HCO₃⁻, so pH stays high.'},
+ {k:'sedative',stem:'A patient takes a large sedative overdose and hypoventilates. Suppose no one reverses it for 4 days.',why:'PaCO₂ rises first. At hour 1 HCO₃⁻ is up only a little (buffering, 1 per 10). By day 4 the kidney has added new HCO₃⁻ (3.5 per 10), but pH is still low.'},
+ {k:'copd',stem:'A patient with severe COPD retains CO₂ steadily. Imagine the retention starting today and watch through day 4.',why:'PaCO₂ is the primary rise. HCO₃⁻ is up slightly at hour 1 and much more by day 4 as the kidney excretes NH₄⁺ and titratable acid. pH is low throughout, less so by day 4.'},
+ {k:'vent',stem:'A ventilated patient\'s rate is set too high, and it stays that way for 4 days.',why:'PaCO₂ falls first. HCO₃⁻ drops 2 per 10 right away from buffering, then 4 per 10 by day 4 as the kidney excretes HCO₃⁻. pH stays high but closer to normal.'},
+ {k:'altitude',stem:'A climber flies to a high-altitude city and stays there for the week.',why:'Hypoxia drives ventilation, PaCO₂ falls. The kidney excretes HCO₃⁻ over days. pH stays slightly high even by day 4.'}
+];
+const VARS=[['pH','pH'],['P','PaCO₂'],['H','HCO₃⁻']];
+const OPTS=[['up','↑ Up'],['down','↓ Down'],['same','= Same']];
+let qi=-1, picks={}, qDone=false, score={right:0,total:0};
+let best=0; try{best=+localStorage.getItem('physioviz-acidbase-best')||0;}catch(e){}
+function answer(s,v){const d=v==='pH'?s.pH-7.4:v==='P'?s.P-40:s.H-24, th=v==='pH'?0.015:v==='P'?1.5:1.0; return d>th?'up':d<-th?'down':'same';}
+function buildRows(id,when){
+  document.getElementById(id).innerHTML=VARS.map(([v,l])=>`<div class="qrow" data-w="${when}" data-v="${v}"><span class="ql">${l}</span>${OPTS.map(([o,ol])=>`<button data-o="${o}">${ol}</button>`).join('')}<span class="qmark"></span></div>`).join('');
+}
+buildRows('qH1','h1'); buildRows('qD4','d4');
+document.querySelectorAll('.qrow button').forEach(b=>b.onclick=()=>{
+  if(qDone||quiz.running) return; const row=b.parentElement; picks[row.dataset.w+row.dataset.v]=b.dataset.o;
+  row.querySelectorAll('button').forEach(x=>x.classList.toggle('pick',x===b));
+  document.getElementById('qCheck').disabled=Object.keys(picks).length<6;
+});
+function newQuestion(){
+  let n; do{n=Math.floor(Math.random()*QZ.length);}while(n===qi&&QZ.length>1); qi=n;
+  picks={}; qDone=false; quiz.running=false;
+  document.getElementById('qStem').textContent=QZ[qi].stem;
+  document.querySelectorAll('.qrow button').forEach(x=>x.classList.remove('pick','right','wrong'));
+  document.querySelectorAll('.qmark').forEach(x=>x.textContent='');
+  document.getElementById('qWhy').hidden=true; document.getElementById('qCheck').disabled=true;
+  quiz.hideFuture=true; quiz.onU=null; playing=null;
+  load(QZ[qi].k);
+  info.innerHTML='<h2>Predict first</h2><div>Name the direction of each value at hour 1 and at day 4. The scenario keeps going the whole time unless the stem says otherwise. Then the timeline plays and your picks are marked.</div><div class="note">Up or down means more than a trivial change from normal (pH ±0.015, PaCO₂ ±1.5, HCO₃⁻ ±1). Correct picks get a solid blue ring and a check mark; misses get a dashed gold ring and the right answer.</div>';
+  showScore();
+}
+function mark(when){
+  const s=stateAtT(cur.S,when==='h1'?60:5760); let right=0;
+  document.querySelectorAll(`.qrow[data-w="${when}"]`).forEach(row=>{
+    const v=row.dataset.v, a=answer(s,v), p=picks[when+v], ok=a===p; if(ok) right++;
+    row.querySelectorAll('button').forEach(b=>{b.classList.toggle('right',b.dataset.o===a&&ok);b.classList.toggle('wrong',b.dataset.o===p&&!ok);});
+    const val=v==='pH'?s.pH.toFixed(2):r0(v==='P'?s.P:s.H);
+    row.querySelector('.qmark').textContent=(ok?'✓ Right. ':'✗ Answer: '+OPTS.find(o=>o[0]===a)[1].slice(2)+'. ')+`Model value ${val}.`;
+  });
+  score.right+=right; score.total+=3;
+}
+function showScore(){
+  const pct=score.total?Math.round(100*score.right/score.total):0;
+  if(score.total>=6&&pct>best){best=pct;try{localStorage.setItem('physioviz-acidbase-best',String(best));}catch(e){}}
+  document.getElementById('qScore').textContent=score.total?`This session: ${score.right} of ${score.total} picks right (${pct}%).`+(best?` Best: ${best}%.`:''):(best?`Best so far: ${best}%.`:'');
+}
+document.getElementById('qCheck').onclick=()=>{
+  if(qDone||quiz.running) return; quiz.running=true; quiz.hideFuture=false; fillChart(); U=0; render();
+  let m1=false;
+  quiz.onU=u=>{ if(!m1&&u>=uOf(60)){m1=true;mark('h1');} };
+  const finish=()=>{ if(!m1){m1=true;mark('h1');} mark('d4'); qDone=true; quiz.running=false; quiz.onU=null;
+    const w=document.getElementById('qWhy'); w.hidden=false; w.innerHTML='<b>Why:</b> '+QZ[qi].why; showScore(); document.getElementById('qCheck').disabled=true; };
+  play(uOf(5760)); if(playing) playing.onEnd=finish; else finish();
+};
+document.getElementById('qNext').onclick=newQuestion;
+
+// ================= ABG checker =================
+const EX=[
+ {l:'DKA',v:[7.28,22,10,138,102]},
+ {l:'Salicylate (mixed)',v:[7.43,18,12,140,104]},
+ {l:'COPD, chronic',v:[7.34,60,31,140,97],t:'c'},
+ {l:'Panic attack',v:[7.55,25,21,140,107],t:'a'},
+ {l:'DKA + vomiting',v:[7.33,35,18,140,96]},
+ {l:'Diarrhea',v:[7.31,31,15,140,113]}
+];
+document.getElementById('abgEx').innerHTML=EX.map((e,i)=>`<button data-i="${i}">${e.l}</button>`).join('');
+document.querySelectorAll('#abgEx button').forEach(b=>b.onclick=()=>{const e=EX[+b.dataset.i];
+  ['aPH','aP','aH','aNa','aCl'].forEach((id,j)=>document.getElementById(id).value=e.v[j]); document.getElementById('aT').value=e.t||'u'; abgWalk();});
+function abgWalk(){
+  const g=id=>parseFloat(document.getElementById(id).value);
+  const pH=g('aPH'),P=g('aP'),H=g('aH'),Na=g('aNa'),Cl=g('aCl'),tm=document.getElementById('aT').value;
+  const out=document.getElementById('abgOut'); out.hidden=false;
+  if(!(pH>6.5&&pH<8)||!(P>5&&P<150)||!(H>1&&H<70)){out.innerHTML='<h2 style="margin:0 0 6px;font-size:18px">Check the numbers</h2><div>Enter pH (6.5 to 8), PaCO₂ and HCO₃⁻.</div>';return;}
+  let html='<h2 style="margin:0 0 6px;font-size:18px">Stepwise read</h2>';
+  const calc=pHof(H,P);
+  if(Math.abs(calc-pH)>0.04) html+=`<div class="warn">These three values do not fit together: Henderson-Hasselbalch gives pH ${calc.toFixed(2)} for this PaCO₂ and HCO₃⁻. Check for a typo or a mismatched draw before interpreting.</div>`;
+  const steps=[];
+  const em=pH<7.35?'Acidemia':pH>7.45?'Alkalemia':'pH in the normal range (7.35 to 7.45)';
+  steps.push(`<b class="s">1. Emia</b>${em}.`+(pH>=7.35&&pH<=7.45?` Look at which side of 7.40 it falls on (${pH<7.4?'acid':pH>7.4?'alkaline':'exactly 7.40'}); a normal pH with abnormal PaCO₂ and HCO₃⁻ often means a mixed disorder.`:''));
+  const side=pH<7.4?'acid':pH>7.4?'alk':'none';
+  let prim=null;
+  if(side==='acid'){const r=P>45,m=H<22; prim=r&&m?'bothAcid':r?'respAcid':m?'metAcid':null;}
+  if(side==='alk'){const r=P<35,m=H>26; prim=r&&m?'bothAlk':r?'respAlk':m?'metAlk':null;}
+  const pn={respAcid:'Respiratory acidosis (PaCO₂ above 45)',metAcid:'Metabolic acidosis (HCO₃⁻ below 22)',respAlk:'Respiratory alkalosis (PaCO₂ below 35)',metAlk:'Metabolic alkalosis (HCO₃⁻ above 26)',bothAcid:'Both PaCO₂ up and HCO₃⁻ down: a combined respiratory and metabolic acidosis',bothAlk:'Both PaCO₂ down and HCO₃⁻ up: a combined respiratory and metabolic alkalosis'};
+  steps.push(`<b class="s">2. Primary driver</b>`+(prim?pn[prim]+'.':'No value moved in the direction that explains the pH. If both are abnormal and pH is normal, suspect a mixed disorder; the anion gap may reveal it.'));
+  let AG=null;
+  if(Na>0&&Cl>0){AG=Na-Cl-H; steps.push(`<b class="s">3. Anion gap</b>${Na} − ${Cl} − ${r0(H)} = <b>${r0(AG)}</b> (normal about 12): ${AG>12?'<b>high</b>, so unmeasured anions are present (think MUDPILES / GOLDMARK).':'normal.'}`+(prim!=='metAcid'&&AG>12?' A high gap means a metabolic acidosis is present even though it is not the primary driver.':'')+(prim==='metAcid'&&AG<=12?' Normal-gap acidosis: diarrhea, RTA, saline, acetazolamide (HARDASS). The urine anion gap separates gut from kidney.':''));}
+  else steps.push('<b class="s">3. Anion gap</b>Enter Na⁺ and Cl⁻ to calculate it.');
+  let c='';
+  if(prim==='metAcid'){const e=1.5*H+8; c=`Winter's: 1.5 × ${r0(H)} + 8 = ${r1(e)}, so expected PaCO₂ ${r0(e-2)} to ${r0(e+2)}. Measured ${r0(P)}: `+(P<e-2?'<b>lower</b>, so a respiratory alkalosis is also present.':P>e+2?'<b>higher</b>, so a respiratory acidosis is also present (or the lungs have not caught up yet, if this is within the first 12 to 24 h).':'appropriate compensation.');}
+  else if(prim==='metAlk'){const e=40+0.7*(H-24); c=`0.7 rule: 40 + 0.7 × ${r1(H-24)} = ${r1(e)}. Measured ${r0(P)}: `+(P<e-2?'<b>lower</b>, so a respiratory alkalosis is also present.':P>e+2?'<b>higher</b>, so a respiratory acidosis is also present.':'appropriate compensation.');}
+  else if(prim==='respAcid'||prim==='respAlk'){
+    const x=Math.abs(P-40)/10, sgn=prim==='respAcid'?1:-1, a=24+sgn*(prim==='respAcid'?1:2)*x, ch=24+sgn*(prim==='respAcid'?3.5:4)*x;
+    c=`PaCO₂ ${prim==='respAcid'?'up':'down'} ${r1(x*10)}: expected HCO₃⁻ ${r1(a)} if acute, ${r1(ch)} if chronic. Measured ${r0(H)}: `;
+    const lo=Math.min(a,ch), hi=Math.max(a,ch);
+    if(tm==='a'){c+=Math.abs(H-a)<=2?'fits acute.':(sgn*(H-a)>2?'beyond the acute rule: either it has lasted days (chronic) or a metabolic alkalosis is added.'.replace('alkalosis',prim==='respAcid'?'alkalosis':'acidosis'):'short of the acute rule: a metabolic '+(prim==='respAcid'?'acidosis':'alkalosis')+' is also present.');}
+    else if(tm==='c'){c+=Math.abs(H-ch)<=2?'fits chronic.':(sgn*(H-ch)>2?'beyond even the chronic rule: a metabolic '+(prim==='respAcid'?'alkalosis':'acidosis')+' is also present.':'short of the chronic rule: acute on chronic, or a metabolic '+(prim==='respAcid'?'acidosis':'alkalosis')+' is added.');}
+    else {c+=H>=lo-2&&H<=hi+2?'within the acute to chronic range. Near the acute line means hours, near the chronic line means 3 to 5 days, in between means acute on chronic or still evolving.':(prim==='respAcid'?(H>hi+2?'above even the chronic rule: a metabolic alkalosis is also present.':'below the acute rule: a metabolic acidosis is also present.'):(H<lo-2?'below even the chronic rule: a metabolic acidosis is also present.':'above the acute rule: a metabolic alkalosis is also present.'));}
+  } else c='No single primary disorder to compensate for.';
+  steps.push(`<b class="s">4. Compensation</b>${c}`);
+  if(AG!==null&&AG>12){const dH=24-H, dA=AG-12;
+    let d;
+    if(dH<=0.5) d=`HCO₃⁻ is not below 24 even though the gap is up ${r0(dA)}: a metabolic alkalosis is hiding the gap acidosis.`;
+    else {const dd=dA/dH; d=`(${r0(AG)} − 12) ÷ (24 − ${r0(H)}) = <b>${dd.toFixed(1)}</b>. `+(dd<0.4?'Below 0.4: mostly a normal-gap acidosis.':dd<0.8?'0.4 to 0.8: a high-gap plus a normal-gap metabolic acidosis.':dd<=2?'0.8 to 2: a pure high anion gap metabolic acidosis.':'Above 2: a high-gap metabolic acidosis plus a metabolic alkalosis.');
+      if(prim==='respAlk'||prim==='respAcid') d+=' Read with care: a primary respiratory disorder also shifts HCO₃⁻.';}
+    steps.push(`<b class="s">5. Delta-delta</b>${d}`);}
+  else steps.push('<b class="s">5. Delta-delta</b>Only needed when the anion gap is high.');
+  html+='<ol class="steps" style="list-style:none;padding-left:0">'+steps.map(s=>`<li>${s}</li>`).join('')+'</ol>';
+  html+='<div class="note">Cutoffs: pH 7.35 to 7.45, PaCO₂ 35 to 45, HCO₃⁻ 22 to 26, anion gap 12. Compensation ranges ± 2. A step 6, the osmolar gap, applies to suspected toxic alcohols and needs measured osmolality.</div>';
+  out.innerHTML=html;
+}
+document.getElementById('aGo').onclick=abgWalk;
+
+// ================= modes =================
+function setMode(m){
+  mode=m; ['Watch','Quiz','Abg'].forEach(t=>document.getElementById('tab'+t).classList.toggle('on',m===t.toLowerCase()));
+  document.getElementById('watchPane').hidden=m!=='watch';
+  document.getElementById('quizPane').hidden=m!=='quiz';
+  document.getElementById('abgPane').hidden=m!=='abg';
+  document.getElementById('stageCard').hidden=m==='abg';
+  document.getElementById('abgOut').hidden=m!=='abg';
+  info.hidden=m==='abg';
+  playing=null; quiz.onU=null;
+  if(m==='watch'){quiz.hideFuture=false; load(cur.key in SC&&!SC[cur.key].hidden?cur.key:'dka'); showInfo();}
+  if(m==='quiz') newQuestion();
+  if(m==='abg') abgWalk();
+}
+document.getElementById('tabWatch').onclick=()=>setMode('watch');
+document.getElementById('tabQuiz').onclick=()=>setMode('quiz');
+document.getElementById('tabAbg').onclick=()=>setMode('abg');
+
+// ================= theme =================
+(function(){
+  const root=document.documentElement, btn=document.getElementById('theme');
+  const sys=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':sys();
+  try{const t=localStorage.getItem('physioviz-theme'); if(t) root.dataset.theme=t;}catch(e){}
+  const label=()=>btn.textContent=isDark()?'☀ Light':'☾ Dark';
+  btn.onclick=()=>{root.dataset.theme=isDark()?'light':'dark'; try{localStorage.setItem('physioviz-theme',root.dataset.theme);}catch(e){} label();};
+  label();
+})();
+
+// ================= layout + start =================
+function layout(){
+  const n=document.getElementById('stageCard').clientWidth<560||window.innerWidth<600;
+  if(n===NARROW&&G.lungG) return;
+  NARROW=n; buildStage(); buildChart(); co2s=[]; chips=[];
+  if(cur.S){fillChart(); render();}
+}
+let rz; window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,150);});
+layout();
+load('dka');
+requestAnimationFrame(loop);
+setTimeout(()=>{ if(mode==='watch'&&!playing&&U===0) play(1); },500);
+</script>
+</body>
+</html>

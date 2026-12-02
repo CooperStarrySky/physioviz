@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calcium Phosphate Loop</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d2330; --muted:#6b7280; --line:#e3ded3;
+  --icf:#6c5ce7; --icf-soft:#e7e3ff; --ecf:#0aa5a5; --ecf-soft:#d7f4f2;
+  --na:#e0a800; --k:#8f7cf0; --water:#3b82f6; --accent:#e4572e;
+  --hypo:#2563eb; --hyper:#d9481f; --iso:#64748b; --sel:#1d2330;
+  --plasma:#fbd9d5; --wall:#c0392b; --rbc:#d9443a; --rbcpal:#f4aaa2;
+  /* this tool */
+  --pth:#2563eb; --cal:#b7791f; --fgf:#7c4dcc; --sense:#475569; --flux:#0f8a8a;
+  --up:#b45309; --down:#1d4ed8; --up-soft:#fdf0d8; --down-soft:#dde7fb;
+  --node:#fbfaf7; --hot:#1d2330; --rx:#0f766e;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+    --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+    --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+    --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+    --plasma:#4a1d24; --wall:#ff8a80; --rbc:#ef5350; --rbcpal:#8e2a27;
+    --pth:#6ea8ff; --cal:#f2b84b; --fgf:#b69cff; --sense:#9aa3b2; --flux:#3cc8c0;
+    --up:#f5b14a; --down:#7fb0ff; --up-soft:#3a2c12; --down-soft:#16264a;
+    --node:#202633; --hot:#e8ebf2; --rx:#4fd1c5;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+  --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+  --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+  --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+  --plasma:#4a1d24; --wall:#ff8a80; --rbc:#ef5350; --rbcpal:#8e2a27;
+  --pth:#6ea8ff; --cal:#f2b84b; --fgf:#b69cff; --sense:#9aa3b2; --flux:#3cc8c0;
+  --up:#f5b14a; --down:#7fb0ff; --up-soft:#3a2c12; --down-soft:#16264a;
+  --node:#202633; --hot:#e8ebf2; --rx:#4fd1c5;
+}
+*{box-sizing:border-box}
+html,body{overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+header{padding:20px 20px 6px;max-width:1240px;margin:0 auto}
+h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:4px;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:400px 1fr;gap:18px}
+main.wide{grid-template-columns:1fr}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px 16px 40px}header{padding:16px 16px 6px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+section{min-width:0}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.topt{max-width:1240px;margin:6px auto 0;padding:0 20px}
+@media(max-width:900px){.topt{padding:0 16px}}
+.tabs button{flex:1 1 120px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:9px 7px;min-height:40px;border-radius:9px;cursor:pointer;font-weight:600;font-size:14px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.stage svg{width:100%;height:auto;display:block}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{border:0;background:var(--accent);color:#fff;font-weight:700;padding:8px 14px;min-height:40px;border-radius:9px;cursor:pointer;font-size:14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:default}
+.phase{font-size:13.5px;color:var(--ink);min-height:40px;flex:1 1 260px}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.read div{border:1px solid var(--line);border-radius:10px;padding:7px 9px;min-width:0}
+.read b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.read span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.read em{display:block;font-style:normal;font-size:11.5px;font-weight:700}
+.read em.up{color:var(--up)} .read em.down{color:var(--down)} .read em.nl{color:var(--muted)}
+@media(max-width:560px){.read{grid-template-columns:repeat(2,1fr)}}
+.info h2{margin:2px 0 4px;font-size:18px}
+.info .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:4px;background:var(--bg);border:1px solid var(--line)}
+.info dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:10px 0 0}
+@media(max-width:560px){.info dl{grid-template-columns:1fr}}
+.info dt{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.info dd{margin:0}
+.sliders label{display:block;font-size:13px;font-weight:600;margin-top:10px}
+.sliders input[type=range]{width:100%;min-height:40px}
+.sliders .v{float:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:0;border-top:3px solid;margin-right:4px;vertical-align:middle}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.halo{paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round}
+.themebtn{float:right;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:5px 12px;min-height:40px;cursor:pointer;font-weight:600;font-size:13px}
+input[type=range]{accent-color:var(--accent)}
+.whybox{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13.5px}
+.quick button{font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:6px 12px;min-height:40px;cursor:pointer}
+.quick button.on{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset;font-weight:700}
+/* tool-specific */
+.howto{font-size:13px;margin:0 0 6px;color:var(--muted)}
+.howto b{color:var(--ink)}
+h3.pane{margin:2px 0 6px;font-size:16px}
+.pdesc{font-size:13.5px;margin:4px 0}
+ol.log{margin:10px 0 0;padding-left:22px;font-size:13.5px}
+ol.log li{margin:3px 0}
+ol.log li.now{font-weight:600}
+.sig{font-weight:700}
+.sig.up{color:var(--up)} .sig.down{color:var(--down)}
+.rxlist label{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;font-weight:600;margin:6px 0;min-height:40px;cursor:pointer}
+.rxlist input{width:20px;height:20px;margin-top:2px;flex:0 0 auto}
+.rxlist small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.stage-tag{display:inline-block;font-weight:800;font-size:13px;padding:2px 9px;border-radius:99px;border:1.5px solid var(--ink);margin-left:6px}
+ul.miles{list-style:none;padding:0;margin:8px 0 0;font-size:13px}
+ul.miles li{padding:5px 0 5px 28px;position:relative;color:var(--muted);border-bottom:1px solid var(--line)}
+ul.miles li::before{content:"";position:absolute;left:4px;top:7px;width:14px;height:14px;border-radius:50%;border:2px solid var(--line)}
+ul.miles li.done{color:var(--ink)}
+ul.miles li.done::before{background:var(--ink);border-color:var(--ink)}
+ul.miles li.done::after{content:"\2713";position:absolute;left:7px;top:4px;color:var(--bg);font-size:11px;font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12px;font-weight:700;border-radius:99px;padding:4px 10px;border:1.5px dashed var(--line);color:var(--muted)}
+.chip.on{border-style:solid;border-color:var(--ink);color:var(--ink);background:var(--bg)}
+.tblwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.cmp{border-collapse:collapse;width:100%;font-size:13.5px;min-width:560px}
+table.cmp th,table.cmp td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top}
+table.cmp th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+table.cmp tbody tr{cursor:pointer}
+table.cmp tbody tr:hover,table.cmp tbody tr.on{background:var(--bg)}
+table.cmp tbody tr.on td:first-child{box-shadow:3px 0 0 var(--ink) inset}
+.d{display:inline-block;font-weight:800;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.d.up{color:var(--up);background:var(--up-soft)}
+.d.down{color:var(--down);background:var(--down-soft)}
+.d.nl{color:var(--muted);background:var(--bg);border:1px solid var(--line)}
+.d small{font-weight:600}
+@media(max-width:620px){
+ table.cmp{min-width:0}
+ table.cmp thead{display:none}
+ table.cmp tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+ table.cmp td{border:0;padding:0}
+ table.cmp td:first-child{grid-column:1/-1}
+ table.cmp td[data-l]::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+ .d{white-space:normal}
+}
+.qrow{display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center;margin:8px 0}
+.qrow .nm{font-weight:700;font-size:14px}
+.qbtns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.qbtns button{min-height:42px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;cursor:pointer;font-weight:700;font-size:13.5px}
+.qbtns button.pick{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink) inset}
+.qbtns button.right{border-color:var(--ink);background:var(--up-soft)}
+.qbtns button.right::after{content:" \2713"}
+.qbtns button.wrong{text-decoration:line-through;opacity:.7}
+.qmark{font-size:12.5px;margin:-2px 0 8px 104px;color:var(--muted)}
+@media(max-width:420px){.qrow{grid-template-columns:1fr}.qmark{margin-left:0}}
+.qscen{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;margin:6px 0}
+.score{font-size:13px;color:var(--muted);margin-top:6px}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.arw{transition:stroke-width .3s,opacity .3s}
+.arw.hot{stroke-dasharray:10 4;animation:flow .7s linear infinite}
+@media (prefers-reduced-motion: reduce){.arw.hot{animation:none}.arw{transition:none}}
+.alab rect{transition:stroke-width .2s}
+.alab.hot rect{stroke-width:3px}
+.sigbox{margin-top:8px;font-size:13px}
+.sigbox summary{cursor:pointer;font-weight:700;min-height:32px;padding-top:6px}
+ul.sigs{list-style:none;padding:0;margin:4px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+@media(max-width:700px){ul.sigs{grid-template-columns:1fr}}
+ul.sigs li{padding:3px 6px;border-radius:6px;border-left:4px solid}
+ul.sigs li.hot{font-weight:700;background:var(--bg)}
+</style>
+</head>
+<body>
+<header>
+  <button class="themebtn" id="theme" aria-label="Toggle dark mode">&#9790; Dark</button>
+  <h1>The Calcium-Phosphate-PTH Loop</h1>
+  <div class="sub">Four organs (parathyroid, kidney, gut, bone) talk through three hormones (PTH, calcitriol, FGF23) to hold serum Ca&#178;&#8314; and phosphate steady; push one input and watch the loop answer, or let the kidneys fail and watch CKD-mineral bone disorder unfold.</div>
+</header>
+<nav class="tabs topt">
+  <button id="tabNormal" class="on">Normal loop</button>
+  <button id="tabCkd">CKD</button>
+  <button id="tabCmp">Compare</button>
+  <button id="tabQuiz">Predict first</button>
+</nav>
+<main id="main">
+  <section class="play" id="left">
+    <div class="card">
+      <!-- NORMAL -->
+      <div id="paneNormal">
+        <h3 class="pane">Perturb one input</h3>
+        <div class="pdesc">Pick a disturbance. The loop starts from normal, the first organ is hit, and every hormone that responds lights up in order until a new steady state settles.</div>
+        <div class="quick" id="presetsN"></div>
+        <div class="note">Numbers are illustrative steady states chosen to show the textbook direction of each change, not a simulation fitted to patient data. FGF23 is shown as a multiple of normal because assays differ.</div>
+      </div>
+      <!-- CKD -->
+      <div id="paneCkd" class="sliders" hidden>
+        <h3 class="pane">Lose nephrons <span class="stage-tag" id="stageTag">G1</span></h3>
+        <label>GFR (mL/min/1.73 m&#178;), drag right to lose function <span class="v" id="gV">100</span>
+          <input id="g" type="range" min="5" max="120" step="1" value="100" dir="rtl" aria-label="GFR"></label>
+        <div class="quick" id="presetsC"></div>
+        <div class="controls"><button class="btn" id="decline">&#9654; Watch the decline</button><button class="btn ghost" id="ckdReset">Reset</button></div>
+        <ul class="miles" id="miles"></ul>
+        <div class="chips" id="chips"></div>
+        <h3 class="pane" style="margin-top:14px">Treatments: what each acts on</h3>
+        <div class="rxlist" id="rxlist"></div>
+        <label style="margin-top:8px" class="rxlist"><span style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" id="tert"> <span>Years of secondary HPT: glands turn autonomous (tertiary)<small>PTH no longer falls when Ca&#178;&#8314; rises; usually end-stage kidney disease, and it can persist after a transplant.</small></span></span></label>
+        <div class="note">Model: phosphate load per surviving nephron drives FGF23; FGF23 and lost kidney mass cut calcitriol; low calcitriol, low Ca&#178;&#8314; and high phosphate drive PTH. Stage cutoffs: G1 &#8805;90, G2 60&#8211;89, G3a 45&#8211;59, G3b 30&#8211;44, G4 15&#8211;29, G5 &lt;15. CKD itself means eGFR &lt;60 or albumin/creatinine &gt;30 mg/g for more than 3 months, so G1 and G2 count only with kidney damage. Numbers are illustrative.</div>
+      </div>
+      <!-- COMPARE -->
+      <div id="paneCmp" hidden>
+        <h3 class="pane">Who has what: tap a row to play it</h3>
+        <div class="tblwrap"><table class="cmp" id="cmpT"></table></div>
+        <div class="note">Up arrows are gold, down arrows blue, and every cell also says it in words. The giveaway pairs: PTH and Ca&#178;&#8314; moving the same way points at the parathyroid (primary or tertiary); moving opposite ways means PTH is responding to something else.</div>
+      </div>
+      <!-- QUIZ -->
+      <div id="paneQuiz" hidden>
+        <h3 class="pane">Predict first</h3>
+        <div class="qscen" id="qScen"></div>
+        <div id="qRows"></div>
+        <div class="controls"><button class="btn" id="qGo">Lock in and play</button><button class="btn ghost" id="qNext">Next scenario</button></div>
+        <div class="score" id="qScore"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="play" id="right">
+    <div class="card stage">
+      <p class="howto"><b>How to read this:</b> boxes are organs, the center box is the blood. Colored arrows are hormone signals (blue PTH, gold calcitriol, purple FGF23), grey arrows are sensing, teal arrows carry mineral. Each arrow says <b>+ (stimulates)</b> or <b>&#8722; (inhibits)</b>; a thicker arrow means a stronger signal, and moving dashes mean that signal is changing right now.</p>
+      <svg id="net" viewBox="0 0 760 540" role="img" aria-label="Network of parathyroid, kidney, gut and bone with PTH, calcitriol and FGF23 signals"></svg>
+      <div class="legend">
+        <span><i style="border-color:var(--pth)"></i>PTH (parathyroid)</span>
+        <span><i style="border-color:var(--cal)"></i>calcitriol, 1,25-(OH)&#8322; D (kidney)</span>
+        <span><i style="border-color:var(--fgf)"></i>FGF23 (bone)</span>
+        <span><i style="border-color:var(--sense);border-top-style:dotted"></i>sensing</span>
+        <span><i style="border-color:var(--flux)"></i>Ca&#178;&#8314; / PO&#8324; moving</span>
+      </div>
+      <details class="sigbox"><summary>Every signal in words (the active ones turn bold)</summary><ul class="sigs" id="sigs"></ul></details>
+      <div class="controls">
+        <button class="btn" id="play">&#9654; Play</button>
+        <button class="btn ghost" id="replay">Replay</button>
+        <div class="phase" id="phase" aria-live="polite"></div>
+      </div>
+      <div class="read" id="read"></div>
+      <ol class="log" id="log"></ol>
+    </div>
+    <div class="card info" id="info" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const RM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+
+// ---------------- state ----------------
+// ca mg/dL, po4 mg/dL, pth pg/mL, cal pg/mL (calcitriol), fgf x normal, uca mg/day, fe = FE-PO4 %, gut = gut absorption index
+const N0={ca:9.4,po4:3.5,pth:35,cal:40,fgf:1,uca:200,fe:12,gut:1,gfr:100};
+let S={...N0};
+const KEYS=['ca','po4','pth','cal','fgf','uca','fe','gut','gfr'];
+
+// ---------------- readouts ----------------
+const RD=[
+ {k:'ca',  n:'Serum Ca²⁺', f:v=>v.toFixed(1)+' mg/dL', st:v=>v<8.5?'low':v>10.3?'high':'normal (8.5–10.3)'},
+ {k:'po4', n:'Serum PO₄', f:v=>v.toFixed(1)+' mg/dL', st:v=>v<2.5?'low':v>4.5?'high':'normal (2.5–4.5)'},
+ {k:'pth', n:'PTH', f:v=>Math.round(v)+' pg/mL', st:v=>v<10?'low':v>65?'high':'normal (10–65)'},
+ {k:'cal', n:'Calcitriol', f:v=>Math.round(v)+' pg/mL', st:v=>v<32?'low':v>50?'high':'normal'},
+ {k:'fgf', n:'FGF23', f:v=>(v<10?v.toFixed(1):Math.round(v))+'× normal', st:v=>v<0.8?'low':v>1.3?'high':'normal'},
+ {k:'uca', n:'Urine Ca (24 h)', f:v=>Math.round(v)+' mg', st:v=>v<100?'low':v>250?'high':'normal (<250)'},
+ {k:'fe',  n:'FE-PO₄', f:v=>Math.round(v)+'%', st:v=>v<8?'low':v>20?'high':'normal (~5–20)'},
+ {k:'gfr', n:'GFR', f:v=>Math.round(v), st:v=>stageOf(v)}
+];
+$('read').innerHTML=RD.map(r=>`<div><span>${r.n}</span><b id="r_${r.k}"></b><em id="e_${r.k}"></em></div>`).join('');
+let flagOverride={};
+function paintRead(){
+  for(const r of RD){
+    const v=S[r.k], b=$('r_'+r.k), e=$('e_'+r.k);
+    b.textContent=r.f(v);
+    let st=r.st(v), dir=0;
+    if(r.k!=='gfr'){const rel=(v-N0[r.k])/N0[r.k]; dir=Math.abs(rel)<0.06?0:rel>0?1:-1;}
+    else dir=v<90?-1:0;
+    if(flagOverride[r.k]) st=flagOverride[r.k];
+    e.textContent=(dir>0?'↑ ':dir<0?'↓ ':'')+st;
+    e.className=dir>0?'up':dir<0?'down':'nl';
+  }
+}
+function stageOf(g){return g>=90?'G1':g>=60?'G2':g>=45?'G3a':g>=30?'G3b':g>=15?'G4':'G5';}
+
+// ---------------- network diagram ----------------
+const svg=$('net');
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e;}
+const LAY={
+ wide:{vb:[760,540],font:12,full:true,
+  n:{pt:[380,70,190,66],gut:[105,270,170,74],kid:[655,270,170,74],blood:[380,270,170,100],bone:[380,470,190,66],urine:[655,470,120,48]},
+  c:{pthKid:-60,calPt:-60,pthBone:290,fgfPt:290,calGut:-200,calBone:-50,fgfKid:-50}},
+ tall:{vb:[420,730],font:12.5,full:false,
+  n:{pt:[210,62,200,64],gut:[60,360,100,86],kid:[360,360,100,86],blood:[210,360,112,108],bone:[210,640,200,64],urine:[370,640,86,44]},
+  c:{pthKid:-40,calPt:-40,pthBone:160,fgfPt:160,calGut:-230,calBone:-30,fgfKid:-30}}
+};
+// arrows: from, to, kind, sign, full label, short label, level(state), dx offset
+const ARW=[
+ {id:'caSr', f:'blood',t:'pt', k:'sense',s:-1,L:'Ca²⁺ on CaSR − PTH', sh:'Ca²⁺ − PTH', lv:s=>clamp(1+(s.ca-9.4)*1.4,.15,3),dx:-28,ox:-34,tt:.5},
+ {id:'po4Pt',f:'blood',t:'pt', k:'sense',s:1, L:'PO₄ + PTH', sh:'PO₄ + PTH', lv:s=>clamp(1+(s.po4-3.5)*.7,.15,3),dx:28,ox:34,tt:.5},
+ {id:'pthKid',f:'pt',t:'kid',k:'pth',s:1, L:'PTH: + Ca²⁺ reabsorption (DCT), − PO₄ reabsorption (PCT), + 1α-hydroxylase', sh:'PTH ±', lv:s=>s.pth/35},
+ {id:'pthBone',f:'pt',t:'bone',k:'pth',s:1,L:'PTH + releases Ca²⁺ and PO₄ from bone', sh:'PTH +', lv:s=>s.pth/35},
+ {id:'calPt',f:'kid',t:'pt', k:'cal',s:-1, L:'calcitriol − PTH secretion', sh:'1,25-D −', lv:s=>s.cal/40,tt:.42},
+ {id:'calGut',f:'kid',t:'gut',k:'cal',s:1, L:'calcitriol + gut Ca²⁺ and PO₄ absorption', sh:'1,25-D +', lv:s=>s.cal/40,tt:.78},
+ {id:'calBone',f:'kid',t:'bone',k:'cal',s:1,L:'calcitriol + FGF23', sh:'1,25-D +', lv:s=>s.cal/40},
+ {id:'fgfKid',f:'bone',t:'kid',k:'fgf',s:-1,L:'FGF23 (with Klotho): − PO₄ reabsorption, − 1α-hydroxylase', sh:'FGF23 −', lv:s=>s.fgf},
+ {id:'fgfPt',f:'bone',t:'pt', k:'fgf',s:-1, L:'FGF23 − PTH', sh:'FGF23 −', lv:s=>s.fgf},
+ {id:'po4Bone',f:'blood',t:'bone',k:'sense',s:1,L:'PO₄ + FGF23', sh:'PO₄ + FGF23', lv:s=>clamp(1+(s.po4-3.5)*.7,.15,3),dx:28,ox:40,tt:.75},
+ {id:'gutIn',f:'gut',t:'blood',k:'flux',s:0,L:'Ca²⁺ and PO₄ absorbed from the gut', sh:'absorbed', lv:s=>s.gut},
+ {id:'boneIn',f:'bone',t:'blood',k:'flux',s:0,L:'Ca²⁺ and PO₄ moving in and out of bone', sh:'bone', lv:s=>Math.sqrt(s.pth/35),dx:-28,ox:-28,tt:.35},
+ {id:'toKid',f:'blood',t:'kid',k:'flux',s:0,L:'Ca²⁺ and PO₄ filtered at the glomerulus', sh:'filtered', lv:s=>clamp(s.gfr/100,.1,1.2)},
+ {id:'toUrine',f:'kid',t:'urine',k:'flux',s:0,L:'what the tubules did not reabsorb leaves in urine', sh:'urine', lv:s=>clamp((s.uca/200+s.fe/12)/2,.15,3)}
+];
+const COLV={pth:'var(--pth)',cal:'var(--cal)',fgf:'var(--fgf)',sense:'var(--sense)',flux:'var(--flux)'};
+let L=null, G={}, hot=new Set(), rxBadges=[];
+const ORG={pt:'parathyroid',kid:'kidney',gut:'gut',bone:'bone',blood:'blood',urine:'urine'};
+document.getElementById('sigs').innerHTML=ARW.map(a=>`<li id="sg_${a.id}" style="border-left-color:${COLV[a.k]}"><b>${ORG[a.f]} \u2192 ${ORG[a.t]}:</b> ${a.L}</li>`).join('');
+function edge(n,px,py){ // point on rect border of node n toward (px,py)
+  const [cx,cy,w,h]=n, dx=px-cx, dy=py-cy;
+  if(!dx&&!dy) return [cx,cy];
+  const sx=(w/2+4)/Math.abs(dx||1e-9), sy=(h/2+4)/Math.abs(dy||1e-9), s=Math.min(sx,sy);
+  return [cx+dx*s, cy+dy*s];
+}
+function build(){
+  L=matchMedia('(max-width:620px)').matches?LAY.tall:LAY.wide;
+  svg.innerHTML=''; G={arw:{},lab:{},node:{}};
+  svg.setAttribute('viewBox','0 0 '+L.vb.join(' '));
+  const defs=el('defs',{});
+  for(const k in COLV){const m=el('marker',{id:'mk-'+k,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:11,markerHeight:11,markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'},defs);
+    el('path',{d:'M0 0L10 5L0 10z',fill:COLV[k]},m);}
+  const gA=el('g',{}), gN=el('g',{}), gL=el('g',{}), gR=el('g',{});
+  G.rx=gR;
+  // nodes
+  const NN={pt:['Parathyroid','chief cells, CaSR'],gut:['Gut','duodenum, jejunum'],kid:['Kidney','PCT and DCT'],
+            blood:['Blood',''],bone:['Bone','osteocytes make FGF23'],urine:['Urine','']};
+  for(const id in L.n){
+    const [cx,cy,w,h]=L.n[id], x=cx-w/2, y=cy-h/2, g=el('g',{},gN);
+    el('rect',{x,y,width:w,height:h,rx:12,fill:'var(--node)',stroke:id==='blood'?'var(--accent)':'var(--line)','stroke-width':id==='blood'?2:1.5},g);
+    const tl=el('text',{x:cx,y:y+17,'text-anchor':'middle','font-size':L.font+2,'font-weight':800,fill:'var(--ink)'},g); tl.textContent=NN[id][0];
+    G.node[id]={g,rect:g.firstChild};
+    if(id==='blood'){
+      // two gauges
+      for(const [i,k,lab,lo,hi,min,max] of [[0,'ca','Ca²⁺',8.5,10.3,6.5,12.5],[1,'po4','PO₄',2.5,4.5,1,8]]){
+        const gy=y+36+i*32, gx=x+10, gw=w-20;
+        const t=el('text',{x:gx,y:gy,'font-size':L.font,'font-weight':700,fill:'var(--ink)'},g);
+        el('rect',{x:gx,y:gy+5,width:gw,height:8,rx:4,fill:'var(--bg)',stroke:'var(--line)'},g);
+        el('rect',{x:gx+gw*(lo-min)/(max-min),y:gy+5,width:gw*(hi-lo)/(max-min),height:8,fill:'var(--line)'},g);
+        const mk=el('rect',{x:gx,y:gy+2,width:4,height:14,rx:2,fill:'var(--ink)'},g);
+        G['g_'+k]={t,mk,gx,gw,min,max,lab};
+      }
+    } else if(id!=='urine'){
+      const sb=el('text',{x:cx,y:y+33,'text-anchor':'middle','font-size':L.font-1,fill:'var(--muted)'},g); sb.textContent=NN[id][1];
+      if(!L.full&&id!=='pt'&&id!=='bone') sb.textContent='';
+      const dyn=el('text',{x:cx,y:y+h-11,'text-anchor':'middle','font-size':L.font,'font-weight':700,fill:'var(--ink)'},g);
+      G.node[id].dyn=dyn;
+    }
+  }
+  // arrows
+  for(const a of ARW){
+    const A=L.n[a.f], B=L.n[a.t], dx=a.dx||0;
+    const ax=A[0]+dx, ay=A[1], bx=B[0]+dx, by=B[1];
+    const cv=L.c[a.id]||0, mx=(ax+bx)/2, my=(ay+by)/2, len=Math.hypot(bx-ax,by-ay)||1;
+    const nx=-(by-ay)/len, ny=(bx-ax)/len, qx=mx+nx*cv, qy=my+ny*cv;
+    const p0=edge([ax,ay,A[2]-(dx?0:0),A[3]],cv?qx:bx,cv?qy:by), p1=edge([bx,by,B[2],B[3]],cv?qx:ax,cv?qy:ay);
+    if(dx){p0[0]=ax;p1[0]=bx;}
+    const d=cv?`M${p0[0]} ${p0[1]} Q${qx} ${qy} ${p1[0]} ${p1[1]}`:`M${p0[0]} ${p0[1]} L${p1[0]} ${p1[1]}`;
+    const path=el('path',{d,fill:'none',stroke:COLV[a.k],'stroke-width':3,class:'arw','marker-end':`url(#mk-${a.k})`,
+      'stroke-linecap':'round'},gA);
+    if(a.k==='sense') path.setAttribute('stroke-dasharray','2 5');
+    if(a.id==='boneIn') path.setAttribute('marker-start','url(#mk-flux)');
+    G.arw[a.id]=path;
+    // compact tag near the arrowhead; full wording lives in the signal list below the diagram
+    const txt=a.sh; if(!txt||(!L.full&&a.k==='flux')) continue;
+    const t=a.tt||.62, bz=(u,i)=>cv?(1-u)*(1-u)*p0[i]+2*(1-u)*u*(i?qy:qx)+u*u*p1[i]:p0[i]+(p1[i]-p0[i])*u;
+    let lx=bz(t,0), ly=bz(t,1);
+    if(a.ox) lx+=a.ox; if(a.oy) ly+=a.oy;
+    const fs=L.font-.5, w=txt.length*fs*.56+12, h=fs+7;
+    const lab=el('g',{class:'alab'},gL);
+    el('rect',{x:lx-w/2,y:ly-h/2,width:w,height:h,rx:h/2,fill:'var(--panel)',stroke:COLV[a.k],'stroke-width':1.3},lab);
+    const tx=el('text',{x:lx,y:ly+fs*.36,'text-anchor':'middle','font-size':fs,'font-weight':700,fill:COLV[a.k]},lab); tx.textContent=txt;
+    G.lab[a.id]=lab;
+  }
+  paint();
+}
+function paint(){
+  if(!L) return;
+  for(const a of ARW){
+    const p=G.arw[a.id]; const lv=a.lv(S);
+    p.setAttribute('stroke-width',((a.k==='sense'?1:1.4)+(a.k==='sense'?.8:1.5)*clamp(lv,.1,3.5)).toFixed(2));
+    p.setAttribute('opacity',lv<.35?.35:1);
+    p.classList.toggle('hot',hot.has(a.id));
+    if(G.lab[a.id]) G.lab[a.id].classList.toggle('hot',hot.has(a.id));
+    const li=document.getElementById('sg_'+a.id); if(li) li.classList.toggle('hot',hot.has(a.id));
+  }
+  for(const k of ['ca','po4']){const g=G['g_'+k]; if(!g||!isFinite(S[k])) continue;
+    g.t.textContent=`${g.lab} ${S[k].toFixed(1)} mg/dL`;
+    g.mk.setAttribute('x',(g.gx+g.gw*clamp((S[k]-g.min)/(g.max-g.min),0,1)-2).toFixed(1));}
+  const arrow=(v,n)=>{const r=(v-n)/n;return Math.abs(r)<.06?'':r>0?' ↑':' ↓';};
+  if(G.node.pt.dyn) G.node.pt.dyn.textContent=`PTH ${Math.round(S.pth)}${arrow(S.pth,35)}`;
+  if(G.node.kid.dyn) G.node.kid.dyn.textContent=`calcitriol ${Math.round(S.cal)}${arrow(S.cal,40)}`;
+  if(G.node.bone.dyn) G.node.bone.dyn.textContent=`FGF23 ${S.fgf<10?S.fgf.toFixed(1):Math.round(S.fgf)}×${arrow(S.fgf,1)}`;
+  if(G.node.gut.dyn) G.node.gut.dyn.textContent=`absorption ${S.gut>1.08?'\u2191':S.gut<0.92?'\u2193':'normal'}`;
+  // kidney mass dimming in CKD
+  G.node.kid.rect.setAttribute('stroke-dasharray',S.gfr<60?'6 4':'');
+  G.node.pt.rect.setAttribute('opacity',rx.ptx&&mode==='ckd'?.45:1);
+  drawRx();
+  paintRead();
+}
+function drawRx(){
+  const g=G.rx; if(!g) return; g.innerHTML='';
+  if(mode!=='ckd'&&!(quizCkd)) return;
+  const by={gut:[],kid:[],pt:[]};
+  for(const r of RX) if(rx[r.id]) by[r.at].push(r.badge);
+  if(tert&&!rx.ptx) by.pt.push('!glands autonomous (tertiary)');
+  for(const at in by){
+    const n=L.n[at]; by[at].forEach((t,i)=>{
+      const w=(t.length+4)*(L.font*0.56)+10, x=n[0]-w/2, y=n[1]+n[3]/2+6+i*20;
+      el('rect',{x,y,width:w,height:18,rx:9,fill:'var(--panel)',stroke:'var(--rx)','stroke-width':1.5},g);
+      const tt=el('text',{x:n[0],y:y+13,'text-anchor':'middle','font-size':L.font-1,'font-weight':700,fill:'var(--rx)'},g); tt.textContent=t[0]==='!'?t.slice(1):'Rx: '+t;
+    });
+  }
+}
+let lastLay=null;
+addEventListener('resize',()=>{const now=matchMedia('(max-width:620px)').matches; if(now!==lastLay){lastLay=now;build();}});
+
+// ---------------- scenarios (Normal loop) ----------------
+// each step: cap (caption), v (target values), hot (arrow ids changing), d ({arrowId: +1/-1} for the log)
+const SC={
+ lowCa:{name:'Low calcium intake',short:'Low Ca intake',
+  info:{what:'Too little dietary calcium (or poor absorption). The kidneys work, so the loop can fully mount its defense.',labs:'Ca²⁺ low-normal, PTH and calcitriol up, urine Ca low. This is secondary hyperparathyroidism with healthy kidneys.',bone:'Bone is the reservoir that gets drawn down; over years this thins bone.'},
+  steps:[
+   {cap:'Less calcium arrives from the gut, so <b>serum Ca²⁺ falls</b>.',v:{gut:.55,ca:8.5},hot:['gutIn']},
+   {cap:'Fewer Ca²⁺ ions sit on the parathyroid CaSR, so its brake comes off and <b>PTH rises</b>.',v:{pth:68},hot:['caSr','pthKid','pthBone']},
+   {cap:'PTH frees Ca²⁺ and PO₄ from bone, makes the DCT keep Ca²⁺ (<b>urine Ca falls</b>) and makes the PCT dump PO₄ (<b>FE-PO₄ rises</b>).',v:{ca:8.7,po4:3.25,uca:120,fe:20},hot:['pthBone','boneIn','pthKid','toUrine']},
+   {cap:'PTH also switches on 1α-hydroxylase in the PCT, so <b>calcitriol rises</b>.',v:{cal:58},hot:['pthKid','calGut']},
+   {cap:'Calcitriol makes the gut absorb a bigger share of the calcium that is there and puts a partial brake on PTH: <b>Ca²⁺ climbs back toward normal, PTH eases a little</b>.',v:{gut:.8,ca:8.8,pth:58,uca:110,fgf:1.1},hot:['calGut','gutIn','calPt']},
+   {cap:'<b>Settled:</b> Ca²⁺ held in the low-normal range, paid for with high PTH and high calcitriol.',v:{},hot:[]}
+  ],
+  q:{ca:[-1,'Intake drops, so Ca²⁺ dips; the loop pulls it back toward normal but not all the way.'],pth:[1,'Less Ca²⁺ on the CaSR releases the brake on PTH.'],cal:[1,'PTH drives 1α-hydroxylase and working kidneys can answer.']}},
+ highPO4:{name:'High phosphate load',short:'High PO₄ load',
+  info:{what:'A big phosphate load (diet, phosphate enemas, cell lysis such as rhabdomyolysis or tumor lysis).',labs:'PO₄ up, FGF23 up, calcitriol down, PTH up, FE-PO₄ up. The same hormone pattern appears early in CKD.',bone:'Phosphate that cannot be cleared binds calcium and can deposit in tissues.'},
+  steps:[
+   {cap:'Extra phosphate is absorbed, so <b>serum PO₄ rises</b>.',v:{gut:1.4,po4:4.9},hot:['gutIn']},
+   {cap:'Osteocytes sense the phosphate and <b>FGF23 rises</b>.',v:{fgf:2},hot:['po4Bone','fgfKid']},
+   {cap:'FGF23 (with its co-receptor Klotho) makes the PCT dump PO₄ (<b>FE-PO₄ rises</b>) and shuts off 1α-hydroxylase, so <b>calcitriol falls</b>.',v:{fe:28,po4:4.5,cal:28},hot:['fgfKid','toUrine','calGut']},
+   {cap:'Phosphate binds Ca²⁺, so ionized <b>Ca²⁺ dips</b>. Less Ca²⁺ on the CaSR, the phosphate itself and the loss of calcitriol\'s brake all push <b>PTH up</b>, outweighing FGF23\'s weak brake on the gland.',v:{ca:9.0,pth:58,gut:1.2},hot:['caSr','po4Pt','calPt','pthKid']},
+   {cap:'PTH adds more phosphate dumping and keeps Ca²⁺ in the DCT: <b>PO₄ comes down toward the top of normal</b>, urine Ca falls.',v:{fe:32,po4:4.3,ca:9.1,uca:150},hot:['pthKid','toUrine']},
+   {cap:'<b>Settled:</b> PO₄ high-normal, FGF23 and PTH both up, calcitriol down.',v:{},hot:[]}
+  ],
+  q:{po4:[1,'The load outpaces excretion at first, so serum PO₄ rises before FGF23 and PTH pull it back.'],pth:[1,'Phosphate lowers ionized Ca²⁺, stimulates the gland directly, and calcitriol\'s brake is lost.'],cal:[-1,'FGF23 shuts down 1α-hydroxylase.']}},
+ vitD:{name:'Vitamin D deficiency',short:'Vitamin D deficiency',
+  info:{what:'Little sun or diet vitamin D, or malabsorption. The kidney has too little 25-OH vitamin D to activate.',labs:'Ca²⁺ low, PO₄ low, PTH high (secondary HPT), urine Ca low. Measure 25-OH vitamin D; 1,25 can look low or even normal because PTH keeps whipping 1α-hydroxylase.',bone:'Poorly mineralized bone: rickets in children, osteomalacia in adults.'},
+  steps:[
+   {cap:'Without substrate, the kidney makes little active vitamin D: <b>calcitriol falls</b>.',v:{cal:15},hot:['calGut','calPt']},
+   {cap:'The gut absorbs less Ca²⁺ and PO₄: <b>both serum levels fall</b>.',v:{gut:.5,ca:8.5,po4:3.0},hot:['gutIn']},
+   {cap:'Low Ca²⁺ on the CaSR plus loss of calcitriol\'s brake: <b>PTH rises</b>.',v:{pth:95},hot:['caSr','calPt','pthKid','pthBone']},
+   {cap:'PTH pulls Ca²⁺ from bone and keeps it in the DCT, but dumps PO₄ in the PCT: <b>Ca²⁺ partly recovers, PO₄ falls further</b>.',v:{ca:8.7,po4:2.3,fe:26,uca:70},hot:['pthBone','boneIn','pthKid','toUrine']},
+   {cap:'PTH pushes 1α-hydroxylase, but with little substrate <b>calcitriol stays low</b>. Low PO₄ and low calcitriol let <b>FGF23 fall</b>.',v:{cal:20,fgf:.6},hot:['po4Bone','calBone']},
+   {cap:'<b>Settled:</b> low Ca²⁺, low PO₄, high PTH. Too little mineral reaches bone.',v:{},hot:[]}
+  ],
+  q:{ca:[-1,'Less is absorbed; PTH only partly makes up for it.'],po4:[-1,'Less is absorbed and PTH makes the PCT dump it.'],pth:[1,'Secondary HPT: low Ca²⁺ and no calcitriol brake.'],cal:[-1,'No substrate to activate.']}},
+ prim:{name:'Primary hyperparathyroidism',short:'Primary HPT',
+  info:{what:'Usually a single parathyroid adenoma that secretes PTH and ignores the CaSR.',labs:'Hypercalcemia with hypophosphatemia (the classic pair), PTH high or inappropriately normal, calcitriol up, urine Ca up.',bone:'Bone resorption; in severe disease osteitis fibrosa cystica. High urine Ca feeds calcium kidney stones.',tx:'Parathyroidectomy; a calcimimetic (cinacalcet, a CaSR agonist) if surgery is not an option.'},
+  steps:[
+   {cap:'An adenoma secretes PTH on its own: <b>PTH rises</b>.',v:{pth:140},hot:['pthKid','pthBone']},
+   {cap:'PTH frees Ca²⁺ and PO₄ from bone, keeps Ca²⁺ in the DCT and dumps PO₄ in the PCT: <b>Ca²⁺ rises, PO₄ falls</b>.',v:{ca:10.9,po4:2.3,fe:28},hot:['pthBone','boneIn','pthKid','toUrine']},
+   {cap:'PTH turns up 1α-hydroxylase, so <b>calcitriol rises</b> and the gut absorbs more Ca²⁺.',v:{cal:72,gut:1.35,ca:11.3},hot:['calGut','gutIn']},
+   {cap:'High Ca²⁺ on the CaSR should shut PTH off, but the adenoma <b>does not respond</b>.',v:{},hot:['caSr']},
+   {cap:'So much Ca²⁺ is filtered that <b>urine Ca rises</b> even though PTH makes the DCT reabsorb more. Calcitriol nudges FGF23 up a little.',v:{uca:380,fgf:1.3},hot:['toKid','toUrine','calBone']},
+   {cap:'<b>Settled:</b> hypercalcemia plus hypophosphatemia with high PTH.',v:{},hot:[]}
+  ],
+  q:{ca:[1,'PTH pulls from bone, the DCT keeps Ca²⁺, calcitriol adds gut absorption.'],po4:[-1,'PTH blocks PCT phosphate reabsorption.'],pth:[1,'The adenoma is the source and ignores the CaSR.'],cal:[1,'PTH drives 1α-hydroxylase.']}},
+ hypo:{name:'Hypoparathyroidism',short:'Hypoparathyroidism',
+  info:{what:'Parathyroid glands destroyed or removed: neck surgery, autoimmune, radiation, infiltration; or an activating CaSR mutation that reads normal Ca²⁺ as high.',labs:'Ca²⁺ low, PO₄ high, PTH low, calcitriol low. Urine Ca is not as low as you would guess, because the DCT has lost PTH\'s help.',bone:'Low bone turnover.',tx:'Calcium and calcitriol (active vitamin D, since PTH is not there to activate it).'},
+  steps:[
+   {cap:'The glands are gone: <b>PTH falls</b>.',v:{pth:4},hot:['pthKid','pthBone']},
+   {cap:'Bone releases less, the DCT lets Ca²⁺ go and the PCT keeps PO₄: <b>Ca²⁺ falls, PO₄ rises</b>.',v:{ca:8.0,po4:5.5,fe:6},hot:['pthBone','boneIn','pthKid','toUrine']},
+   {cap:'Without PTH, 1α-hydroxylase idles: <b>calcitriol falls</b>, and the gut absorbs less Ca²⁺.',v:{cal:18,gut:.65,ca:7.4},hot:['calGut','gutIn']},
+   {cap:'Low Ca²⁺ on the CaSR is shouting for PTH, but <b>there is no gland to answer</b>. High PO₄ nudges FGF23 up, trimming PO₄ slightly.',v:{fgf:1.4,po4:5.2},hot:['caSr','po4Bone','fgfKid']},
+   {cap:'Filtered Ca²⁺ is low, but without PTH the DCT lets a bigger share escape, so <b>urine Ca stays near normal</b>.',v:{uca:170},hot:['toUrine']},
+   {cap:'<b>Settled:</b> low Ca²⁺, high PO₄, low PTH: tetany, positive Chvostek and Trousseau signs.',v:{},hot:[]}
+  ],
+  q:{ca:[-1,'No PTH to pull from bone or keep it in the DCT, and no calcitriol for the gut.'],po4:[1,'No PTH telling the PCT to dump phosphate.'],pth:[-1,'The source is gone.'],cal:[-1,'PTH is what normally drives 1α-hydroxylase.']}},
+ gran:{name:'Too much calcitriol (sarcoidosis, lymphoma, vitamin D toxicity)',short:'Excess calcitriol',
+  info:{what:'Granulomas (sarcoidosis, tuberculosis) and some lymphomas contain macrophages with 1α-hydroxylase that ignores PTH; or someone takes far too much vitamin D.',labs:'Ca²⁺ high, PO₄ high, PTH suppressed, calcitriol high, urine Ca high.',bone:'Hypercalciuria raises stone risk.',tx:'Treat the cause; glucocorticoids for granulomatous disease; hydration.'},
+  steps:[
+   {cap:'Calcitriol is made outside PTH control: <b>calcitriol rises</b>.',v:{cal:95},hot:['calGut','calPt','calBone']},
+   {cap:'The gut absorbs much more Ca²⁺ and PO₄: <b>both serum levels rise</b>.',v:{gut:1.6,ca:10.9,po4:4.6},hot:['gutIn']},
+   {cap:'High Ca²⁺ on the CaSR plus calcitriol\'s own brake: <b>PTH falls</b>.',v:{pth:8},hot:['caSr','calPt','pthKid']},
+   {cap:'Calcitriol and phosphate push <b>FGF23 up</b>, which trims PO₄ a little; low PTH means the DCT keeps less Ca²⁺.',v:{fgf:1.8,po4:4.4,fe:15},hot:['calBone','po4Bone','fgfKid']},
+   {cap:'Lots of filtered Ca²⁺ and little PTH: <b>urine Ca rises</b>.',v:{uca:400},hot:['toKid','toUrine']},
+   {cap:'<b>Settled:</b> high Ca²⁺ and PO₄ with suppressed PTH.',v:{},hot:[]}
+  ],
+  q:{ca:[1,'The gut absorbs more.'],po4:[1,'The gut absorbs more and there is little PTH to dump it.'],pth:[-1,'High Ca²⁺ and calcitriol both suppress the gland.'],cal:[1,'It is the cause.']}},
+ fgfx:{name:'FGF23 excess (X-linked hypophosphatemia, IV ferric carboxymaltose, tumor-induced osteomalacia)',short:'FGF23 excess',
+  info:{what:'Too much FGF23: genetic hypophosphatemic rickets (X-linked, or a mutation that blocks FGF23 cleavage), IV ferric carboxymaltose (slows FGF23 breakdown), or a rare mesenchymal tumor secreting it.',labs:'PO₄ low with phosphate wasting in the urine, calcitriol low or inappropriately normal, Ca²⁺ usually normal.',bone:'Impaired mineralization: rickets in a child, osteomalacia in an adult.'},
+  steps:[
+   {cap:'Bone makes too much FGF23, or it is not broken down: <b>FGF23 rises</b>.',v:{fgf:5},hot:['fgfKid','fgfPt']},
+   {cap:'The PCT dumps phosphate: <b>FE-PO₄ rises, serum PO₄ falls</b>.',v:{fe:36,po4:2.0},hot:['fgfKid','toUrine']},
+   {cap:'FGF23 also shuts 1α-hydroxylase, so <b>calcitriol falls</b> even though phosphate is low (it should rise). The gut absorbs less.',v:{cal:22,gut:.8,po4:1.9},hot:['calGut','gutIn']},
+   {cap:'Ca²⁺ barely moves: FGF23\'s brake on PTH and the loss of calcitriol\'s brake roughly cancel, so <b>PTH stays near normal</b>.',v:{ca:9.2,pth:42,uca:160},hot:['fgfPt','calPt']},
+   {cap:'<b>Settled:</b> low PO₄ and low calcitriol with normal Ca²⁺. Too little phosphate to mineralize bone.',v:{},hot:[]}
+  ],
+  q:{ca:[0,'Ca²⁺ usually stays normal; the problem is phosphate.'],po4:[-1,'FGF23 makes the PCT waste phosphate.'],cal:[-1,'FGF23 shuts down 1α-hydroxylase, so calcitriol is low despite low phosphate.']}},
+ hypoMg:{name:'Hypomagnesemia',short:'Low Mg²⁺',
+  info:{what:'Low Mg²⁺ from proton pump inhibitors (less gut uptake), vomiting or diarrhea, loop or thiazide diuretics, Gitelman syndrome, or tubule-toxic drugs (amphotericin, cisplatin, cetuximab, calcineurin inhibitors).',labs:'Ca²⁺ low with PTH low or inappropriately normal; K⁺ low. Neither corrects until Mg²⁺ is replaced.',bone:'Not the main problem here.',tx:'Replace magnesium first; then calcium and potassium will hold.'},
+  flags:{pth:'inappropriately low'},
+  steps:[
+   {cap:'Magnesium is lost from the gut or the kidney: <b>serum Mg²⁺ falls</b> (not drawn).',v:{},hot:[]},
+   {cap:'The parathyroid needs Mg²⁺ to release PTH, and tissues respond poorly to PTH: <b>PTH falls</b> despite low Ca²⁺.',v:{pth:12},hot:['pthKid','pthBone']},
+   {cap:'Less PTH action: bone releases less, the DCT keeps less Ca²⁺, less calcitriol: <b>Ca²⁺ falls</b>.',v:{ca:7.6,cal:26,gut:.75,fe:9,po4:3.8,uca:150},hot:['pthBone','boneIn','calGut','gutIn']},
+   {cap:'Low Ca²⁺ on the CaSR is calling for PTH, but <b>the gland cannot answer without Mg²⁺</b>.',v:{},hot:['caSr']},
+   {cap:'Separately, Mg²⁺ normally blocks the ROMK K⁺ channel; without it K⁺ leaks into the urine: <b>refractory hypokalemia</b>.',v:{},hot:['toUrine']},
+   {cap:'<b>Settled:</b> low Ca²⁺ and low K⁺ that will not correct until Mg²⁺ is replaced.',v:{},hot:[]}
+  ],
+  q:{ca:[-1,'Without enough PTH release or action, Ca²⁺ falls.'],pth:[-1,'Mg²⁺ is needed for PTH release, so PTH is low for the Ca²⁺.'],cal:[-1,'Little PTH means little 1α-hydroxylase drive.']}}
+};
+const NORMAL_ORDER=['lowCa','highPO4','vitD','prim','hypo','gran','fgfx','hypoMg'];
+
+// ---------------- CKD model ----------------
+const RX=[
+ {id:'diet',name:'Dietary phosphate restriction',acts:'less PO₄ entering from the gut',at:'gut',badge:'low-PO₄ diet'},
+ {id:'bind',name:'Phosphate binders',acts:'bind dietary PO₄ in the gut lumen so less is absorbed',at:'gut',badge:'PO₄ binder'},
+ {id:'tena',name:'Tenapanor',acts:'blocks phosphate absorption by the enterocyte itself',at:'gut',badge:'tenapanor'},
+ {id:'vitd',name:'Calcitriol or an active vitamin D analog',acts:'replaces what the failing kidney cannot make; brakes PTH but raises gut Ca²⁺ and PO₄ absorption',at:'kid',badge:'active vitamin D'},
+ {id:'cina',name:'Cinacalcet (calcimimetic)',acts:'CaSR agonist: makes the gland read Ca²⁺ as higher, so PTH falls (watch for low Ca²⁺)',at:'pt',badge:'cinacalcet'},
+ {id:'ptx',name:'Parathyroidectomy',acts:'removes the glands; the fix for tertiary HPT or HPT that drugs cannot control',at:'pt',badge:'parathyroidectomy'}
+];
+const rx={}; let tert=false, gfr=100, quizCkd=false;
+function ckd(g,R,T){
+  g=clamp(g,5,120);
+  const L1=(R.diet?.75:1)*(R.bind?.6:1)*(R.tena?.75:1)*(R.vitd?1.15:1);
+  const nf=Math.min(1,g/100);
+  const r=Math.max(0,L1/nf-1);                       // phosphate load per surviving nephron above normal
+  let fgf=1+1.1*r;
+  let po4=3.5+3.5*(1-Math.exp(-Math.max(0,r-1.2)/6));
+  const mass=.35+.65*Math.sqrt(Math.min(1,g/90));
+  const calN=40*mass/(1+.15*Math.min(fgf-1,10));
+  const resist=g<30?.5+.5*g/30:1;                    // late: glands resist calcitriol's brake
+  const cal=calN+(R.vitd?35:0), calForPth=calN+(R.vitd?35*resist:0);
+  let ca=9.4-.015*(40-cal)-.3*Math.max(0,po4-4);
+  let pth=35*Math.pow(40/Math.max(calForPth,8),.8)*Math.exp(1.2*(9.4-ca))*(1+.3*Math.max(0,po4-3.5));
+  if(T){ pth=Math.max(pth,g<30?650:300); ca=10.8+(R.vitd?.3:0); if(g>=30) po4=2.3; }
+  if(R.cina){ pth*=T?.6:.5; ca-=T?.6:.35; }
+  if(R.ptx){ pth=14; ca=Math.min(ca,8.6)-(T?0:.2); po4=Math.max(1.8,po4-.4); }
+  pth=Math.min(pth,1500);
+  let fe=Math.min(85,12*(1+r)); if(T&&g>=30) fe=30; if(R.ptx) fe=Math.max(8,fe*.7);
+  const uca=200*Math.pow(cal/40,.7)*Math.sqrt(Math.min(1,g/60))*(T?1.6:1);
+  const gut=clamp(Math.sqrt(cal/40)*((R.diet||R.bind||R.tena)?.85:1),.3,2);
+  return {ca,po4,pth,cal,fgf,uca,fe,gut,gfr:g,_r:r};
+}
+const MILES=[
+ {t:'Fewer nephrons must clear the same phosphate load, so each one excretes more (FE-PO₄ climbs).',ok:s=>s._r>.2},
+ {t:'FGF23 rises: the earliest hormone change, and it keeps serum PO₄ normal for a long time.',ok:s=>s.fgf>1.3},
+ {t:'Calcitriol falls: FGF23 shuts 1α-hydroxylase and there is less kidney to make it.',ok:s=>s.cal<34},
+ {t:'PTH rises above normal: secondary hyperparathyroidism.',ok:s=>s.pth>65},
+ {t:'Compensation runs out: serum PO₄ rises above 4.5.',ok:s=>s.po4>4.5},
+ {t:'Serum Ca²⁺ falls below 8.5 (phosphate binds it, little calcitriol).',ok:s=>s.ca<8.5},
+ {t:'Renal osteodystrophy (osteitis fibrosa cystica) and vascular calcification.',ok:s=>s.pth>400&&s.po4>5.2},
+ {t:'Glands turn autonomous: tertiary HPT, Ca²⁺ now high with very high PTH.',ok:s=>tert&&!rx.ptx}
+];
+$('miles').innerHTML=MILES.map((m,i)=>`<li id="m${i}">${m.t}</li>`).join('');
+$('rxlist').innerHTML=RX.map(r=>`<label><input type="checkbox" data-rx="${r.id}"><span>${r.name}<small>Acts on: ${r.acts}</small></span></label>`).join('');
+function chips(s){
+  const T=tert&&!rx.ptx, anyRx=rx.vitd||rx.cina||rx.ptx;
+  const C=[
+   ['Secondary HPT: bone turnover rising', s.pth>65&&!T],
+   ['Osteitis fibrosa cystica (high turnover: brown tumors, subperiosteal resorption of finger tufts)', s.pth>400||T],
+   ['Adynamic bone risk (PTH pushed too low by treatment, low turnover)', s.gfr<15&&s.pth<130&&anyRx],
+   ['Vascular calcification (high PO₄, high Ca²⁺ × PO₄)', s.po4>5.2||(s.ca*s.po4>55)],
+   ['Hypercalcemia (tertiary)', T&&s.ca>10.3]
+  ];
+  $('chips').innerHTML=C.map(([t,on])=>`<span class="chip${on?' on':''}">${on?'':'not yet: '}${t}</span>`).join('');
+}
+function ckdCaption(s){
+  const st=stageOf(s.gfr), T=tert&&!rx.ptx;
+  if(T&&s.gfr>=30) return '<b>After a transplant:</b> the new kidney works, but the autonomous glands keep PTH high: <b>Ca²⁺ high, PO₄ low</b> (PTH dumps it through a healthy PCT).';
+  if(T) return '<b>Tertiary HPT:</b> years of stimulation made the glands autonomous. PTH stays very high even though <b>Ca²⁺ is now high</b>; PO₄ stays high in ESKD. Cinacalcet or parathyroidectomy.'+(rx.vitd?' <b>Active vitamin D</b> barely moves autonomous glands and pushes Ca\u00b2\u207a and PO\u2084 higher.':'');
+  if(rx.ptx) return '<b>Parathyroidectomy:</b> PTH collapses and Ca²⁺ falls as starved bone soaks it up (hungry bone); it needs calcium and active vitamin D afterward.';
+  const base=ckdStage(s,st);
+  if(RX.some(r=>rx[r.id])){const u=ckd(s.gfr,{},tert);
+    return base+` <b>With the ticked treatments:</b> untreated at this GFR would be PTH ${Math.round(u.pth)}, PO\u2084 ${u.po4.toFixed(1)}, Ca\u00b2\u207a ${u.ca.toFixed(1)}, calcitriol ${Math.round(u.cal)}.`;}
+  return base;
+}
+function ckdStage(s,st){
+  if(s.gfr>=90) return '<b>G1:</b> nephron mass is intact and every hormone sits at baseline.';
+  if(s.gfr>=60) return `<b>${st}:</b> each surviving nephron must excrete more phosphate, so <b>FGF23 rises first</b> and <b>calcitriol starts to fall</b>. Serum PO₄ and Ca²⁺ still look normal.`;
+  if(s.gfr>=30) return `<b>${st}:</b> low calcitriol removes its brake on the gland and <b>PTH climbs</b> (secondary HPT). Serum PO₄ is still held normal by FGF23 and PTH, at a price.`;
+  if(s.gfr>=15) return `<b>${st}:</b> phosphate excretion can no longer keep up: <b>serum PO₄ rises</b>, PTH climbs steeply, and the glands begin to resist FGF23 and calcitriol.`;
+  return `<b>${st}:</b> <b>PO₄ high, Ca²⁺ low, PTH very high, calcitriol very low.</b> Bone and blood vessels pay: renal osteodystrophy and vascular calcification.`;
+}
+function ckdApply(instant){
+  const s=ckd(gfr,rx,tert);
+  S={...s}; hot=new Set();
+  if(s.fgf>1.3){hot.add('fgfKid');hot.add('fgfPt');}
+  if(s.cal<34||rx.vitd){hot.add('calGut');hot.add('calPt');}
+  if(s.pth>65||rx.cina||rx.ptx){hot.add('pthKid');hot.add('pthBone');}
+  if(s.po4>4.5){hot.add('po4Bone');hot.add('po4Pt');}
+  $('gV').textContent=Math.round(gfr); $('g').value=Math.round(gfr); $('stageTag').textContent=stageOf(gfr);
+  MILES.forEach((m,i)=>$('m'+i).classList.toggle('done',!!m.ok(s)));
+  chips(s);
+  $('phase').innerHTML=ckdCaption(s);
+  flagOverride={};
+  paint();
+}
+
+// ---------------- animation engine ----------------
+let anim=null, cur=null;
+function stop(){ if(anim){cancelAnimationFrame(anim); anim=null;} }
+const logEl=$('log'), phaseEl=$('phase');
+function runScenario(id,done){
+  stop(); const sc=SC[id]; cur={type:'sc',id,done};
+  flagOverride={}; logEl.innerHTML=''; hot=new Set();
+  const states=[]; let st={...N0};
+  for(const s of sc.steps){st={...st,...s.v};states.push(st);}
+  showInfo(id);
+  const finish=()=>{S={...states[states.length-1]};hot=new Set();flagOverride=sc.flags||{};
+    logEl.innerHTML=sc.steps.map(s=>`<li>${s.cap}</li>`).join('');phaseEl.innerHTML=sc.steps[sc.steps.length-1].cap;paint();anim=null;if(done)done();};
+  if(RM()){finish();return;}
+  const from0={...S}, BACK=Math.abs(S.ca-N0.ca)+Math.abs(S.pth-N0.pth)/30>0.2?700:0, T=1500, H=1100, SEG=T+H;
+  let t0=performance.now(), shown=-1;
+  const tick=now=>{
+    let tt=now-t0;
+    if(tt<BACK){S=lerp(from0,N0,ease(tt/BACK));hot=new Set();phaseEl.innerHTML='<i>Back to normal first...</i>';paint();anim=requestAnimationFrame(tick);return;}
+    tt-=BACK;
+    const i=Math.floor(tt/SEG);
+    if(i>=sc.steps.length){finish();return;}
+    const t=tt-i*SEG, a=i?states[i-1]:N0, b=states[i];
+    if(i!==shown){shown=i; hot=new Set(sc.steps[i].hot); phaseEl.innerHTML=`<b>Step ${i+1}/${sc.steps.length}:</b> `+sc.steps[i].cap;
+      [...logEl.children].forEach(li=>li.classList.remove('now'));
+      const li=document.createElement('li'); li.innerHTML=sc.steps[i].cap; li.className='now'; logEl.appendChild(li);}
+    S=lerp(a,b,ease(Math.min(1,t/T))); paint(); anim=requestAnimationFrame(tick);
+  };
+  anim=requestAnimationFrame(tick);
+}
+function lerp(a,b,k){const o={};for(const key of KEYS)o[key]=a[key]+(b[key]-a[key])*k;return o;}
+function runDecline(to,done){
+  stop(); cur={type:'ckd',done};
+  if(RM()){gfr=to;ckdApply();if(done)done();return;}
+  const from=gfr>to+2?gfr:100, dur=Math.max(2500,(from-to)*90); const t0=performance.now();
+  logEl.innerHTML=''; let seen=new Set(MILES.map((m,i)=>m.ok(ckd(from,rx,tert))?i:-1));
+  const tick=now=>{
+    const k=Math.min(1,(now-t0)/dur); gfr=from+(to-from)*k; ckdApply();
+    MILES.forEach((m,i)=>{ if(!seen.has(i)&&m.ok(S)){seen.add(i); const li=document.createElement('li'); li.innerHTML=`<b>GFR ${Math.round(gfr)} (${stageOf(gfr)}):</b> ${m.t}`; logEl.appendChild(li);} });
+    if(k<1) anim=requestAnimationFrame(tick); else {anim=null; if(done)done();}
+  };
+  anim=requestAnimationFrame(tick);
+}
+
+// ---------------- info card ----------------
+function showInfo(id){
+  const sc=SC[id], i=sc.info;
+  $('info').innerHTML=`<span class="tag">Normal loop</span><h2>${sc.name}</h2>
+   <dl><dt>What happens</dt><dd>${i.what}</dd><dt>Labs</dt><dd>${i.labs}</dd><dt>Bone</dt><dd>${i.bone}</dd>${i.tx?`<dt>Treatment</dt><dd>${i.tx}</dd>`:''}</dl>`;
+}
+function ckdInfo(){
+  $('info').innerHTML=`<span class="tag">CKD-mineral bone disorder</span><h2>Why failing kidneys wreck bone</h2>
+   <dl><dt>Starting point</dt><dd>Phosphate intake stays the same while nephrons drop out. To stay in balance each remaining nephron must excrete more, and FGF23 is the hormone that makes it happen.</dd>
+   <dt>The cascade</dt><dd>FGF23 up, then calcitriol down (FGF23 plus lost kidney mass), then PTH up (secondary HPT). Later, serum PO₄ rises and Ca²⁺ falls, and the glands stop responding to FGF23 and calcitriol.</dd>
+   <dt>Secondary vs tertiary</dt><dd>Secondary: PTH is high <b>because</b> Ca²⁺ is low and calcitriol is gone, so Ca²⁺ is low or normal. Tertiary: after years of stimulation the glands secrete on their own, so PTH stays high even with <b>high</b> Ca²⁺; usually ESKD, and it can persist after a transplant.</dd>
+   <dt>Bone</dt><dd>Renal osteodystrophy: high-turnover osteitis fibrosa cystica (brown tumors, subperiosteal resorption of the finger tufts) when PTH runs high; adynamic (low-turnover) bone when treatment pushes PTH too low; mineralization defects (osteomalacia) also occur.</dd>
+   <dt>Treatment</dt><dd>Restrict dietary phosphate early (it can delay these hormone changes until advanced CKD), phosphate binders or tenapanor, active vitamin D, cinacalcet, and parathyroidectomy for tertiary or uncontrollable HPT.</dd></dl>`;
+}
+
+// ---------------- Normal pane ----------------
+$('presetsN').innerHTML=NORMAL_ORDER.map(id=>`<button data-sc="${id}">${SC[id].short}</button>`).join('')+'<button data-sc="reset">Reset to normal</button>';
+let selN='prim';
+$('presetsN').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.sc==='reset'){stop();S={...N0};hot=new Set();flagOverride={};logEl.innerHTML='';phaseEl.innerHTML='Everything at baseline.';paint();return;}
+  selN=b.dataset.sc; markN(); runScenario(selN);
+});
+function markN(){$('presetsN').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.sc===selN));}
+
+// ---------------- CKD pane ----------------
+const CPRE=[['G2 (70)',70],['G3a (50)',50],['G3b (35)',35],['G4 (20)',20],['G5 (10)',10],['ESKD + tertiary',8,'tert'],['After transplant, tertiary persists',65,'tx']];
+$('presetsC').innerHTML=CPRE.map((p,i)=>`<button data-i="${i}">${p[0]}</button>`).join('');
+$('presetsC').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  const p=CPRE[+b.dataset.i]; stop();
+  if(p[2]){tert=true;$('tert').checked=true;for(const r of RX){rx[r.id]=false;}syncRx();}
+  else if(tert){tert=false;$('tert').checked=false;}
+  logEl.innerHTML=''; animateTo(p[1]);
+});
+function animateTo(g){
+  if(RM()){gfr=g;ckdApply();return;}
+  stop(); const from=gfr, t0=performance.now(), dur=900;
+  const tick=now=>{const k=Math.min(1,(now-t0)/dur); gfr=from+(g-from)*ease(k); ckdApply(); if(k<1)anim=requestAnimationFrame(tick); else anim=null;};
+  anim=requestAnimationFrame(tick);
+}
+function syncRx(){$('rxlist').querySelectorAll('input').forEach(i=>i.checked=!!rx[i.dataset.rx]);}
+$('g').oninput=()=>{stop();gfr=+$('g').value;ckdApply();};
+$('decline').onclick=()=>{logEl.innerHTML='';runDecline(8);};
+$('ckdReset').onclick=()=>{stop();for(const r of RX)rx[r.id]=false;tert=false;$('tert').checked=false;syncRx();gfr=100;logEl.innerHTML='';ckdApply();};
+$('rxlist').querySelectorAll('input').forEach(i=>i.onchange=()=>{rx[i.dataset.rx]=i.checked;stop();ckdApply();
+  const r=RX.find(x=>x.id===i.dataset.rx); if(i.checked){const li=document.createElement('li');li.innerHTML=`<b>Rx ${r.name}:</b> ${r.acts}.`;logEl.appendChild(li);}});
+$('tert').onchange=()=>{tert=$('tert').checked;stop();ckdApply();};
+
+// ---------------- Compare table ----------------
+const D=(v,txt)=>`<span class="d ${v>0?'up':v<0?'down':'nl'}">${v>0?'↑':v<0?'↓':'≈'} ${txt||(v>0?'up':v<0?'down':'normal')}</span>`;
+const ROWS=[
+ {n:'Primary hyperparathyroidism',ca:D(1),po4:D(-1),pth:D(1),cal:D(1),play:()=>playN('prim'),note:'Adenoma ignores the CaSR'},
+ {n:'Secondary hyperparathyroidism',ca:D(-1,'down or low-normal'),po4:'depends: '+D(1,'up in CKD')+' '+D(-1,'down in vit D def'),pth:D(1),cal:'depends: '+D(-1,'down in CKD, vit D def')+' '+D(1,'up if kidneys work'),play:()=>playN('lowCa'),note:'PTH is answering low Ca²⁺ (plays low Ca intake)'},
+ {n:'Tertiary hyperparathyroidism',ca:D(1),po4:D(1,'up in ESKD')+' '+D(-1,'down after transplant'),pth:D(1,'very high'),cal:D(-1,'down in ESKD'),play:()=>playCkd(8,true),note:'Autonomous glands after long secondary HPT'},
+ {n:'Hypoparathyroidism',ca:D(-1),po4:D(1),pth:D(-1),cal:D(-1),play:()=>playN('hypo'),note:'No gland, no PTH'},
+ {n:'Vitamin D deficiency',ca:D(-1),po4:D(-1),pth:D(1),cal:D(-1),play:()=>playN('vitD'),note:'Rickets, osteomalacia'},
+ {n:'CKD (G4 to G5)',ca:D(-1),po4:D(1),pth:D(1),cal:D(-1),play:()=>playCkd(10,false),note:'FGF23 rises first'},
+ {n:'Excess calcitriol (granulomas, lymphoma, vit D toxicity)',ca:D(1),po4:D(1),pth:D(-1),cal:D(1),play:()=>playN('gran'),note:'1α-hydroxylase outside PTH control'},
+ {n:'FGF23 excess (XLH, ferric carboxymaltose)',ca:D(0),po4:D(-1),pth:D(0,'normal or mildly up'),cal:D(-1,'low or inappropriately normal'),play:()=>playN('fgfx'),note:'Phosphate wasting, rickets'},
+ {n:'Hypomagnesemia',ca:D(-1),po4:D(0,'variable'),pth:D(-1,'low or inappropriately normal'),cal:D(-1),play:()=>playN('hypoMg'),note:'Also refractory hypokalemia (ROMK)'}
+];
+$('cmpT').innerHTML=`<thead><tr><th>Condition</th><th>Ca²⁺</th><th>PO₄</th><th>PTH</th><th>Calcitriol</th></tr></thead><tbody>`+
+  ROWS.map((r,i)=>`<tr data-i="${i}" tabindex="0"><td><b>${r.n}</b><br><span class="note" style="margin:0">${r.note}</span></td><td data-l="Ca\u00b2\u207a">${r.ca}</td><td data-l="PO\u2084">${r.po4}</td><td data-l="PTH">${r.pth}</td><td data-l="Calcitriol">${r.cal}</td></tr>`).join('')+'</tbody>';
+$('cmpT').querySelectorAll('tbody tr').forEach(tr=>{const go=()=>{$('cmpT').querySelectorAll('tr').forEach(x=>x.classList.toggle('on',x===tr));ROWS[+tr.dataset.i].play();
+  if(matchMedia('(max-width:900px)').matches) $('right').scrollIntoView({behavior:RM()?'auto':'smooth'});};
+  tr.onclick=go; tr.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};});
+function playN(id){quizCkd=false;runScenario(id);}
+function playCkd(g,t,done){
+  quizCkd=true; for(const r of RX) rx[r.id]=false; syncRx(); tert=!!t; $('tert').checked=tert; gfr=100; ckdInfo(); logEl.innerHTML='';
+  runDecline(g,done);
+}
+
+// ---------------- Quiz ----------------
+const QSET=[...NORMAL_ORDER.map(id=>({id,name:SC[id].name,q:SC[id].q})),
+ {id:'ckd',name:'Chronic kidney disease, stage G5 (GFR 10)',q:{ca:[-1,'Phosphate binds Ca²⁺ and there is little calcitriol for the gut.'],po4:[1,'Too few nephrons left to excrete the daily phosphate load.'],pth:[1,'Low calcitriol, low Ca²⁺ and high PO₄ all drive the gland: secondary HPT.'],cal:[-1,'FGF23 plus lost kidney mass shut down 1α-hydroxylase.']}},
+ {id:'tert',name:'Tertiary hyperparathyroidism on dialysis',q:{ca:[1,'The autonomous glands keep PTH high, so Ca²⁺ climbs above normal.'],po4:[1,'Still in ESKD, so phosphate cannot be excreted.'],pth:[1,'Autonomous secretion that no longer falls with high Ca²⁺.'],cal:[-1,'The failed kidney still cannot make it.']}}
+];
+const QN={ca:'Ca²⁺',po4:'PO₄',pth:'PTH',cal:'Calcitriol'};
+let qi=-1, picks={}, qDone=false, score={r:0,t:0}, best=0;
+try{best=+localStorage.getItem('physioviz-camineral-best')||0;}catch(e){}
+let order=[];
+function nextQ(){
+  if(!order.length){order=QSET.map((_,i)=>i).sort(()=>Math.random()-.5); if(order[0]===qi) order.push(order.shift());}
+  qi=order.shift(); picks={}; qDone=false; const q=QSET[qi];
+  $('qScen').innerHTML=`<b>Scenario:</b> ${q.name}. Starting from normal, which way does each value end up once the loop settles?`;
+  $('qRows').innerHTML=Object.keys(q.q).map(k=>`<div class="qrow"><div class="nm">${QN[k]}</div><div class="qbtns" data-k="${k}">
+    <button data-v="1">↑ Up</button><button data-v="0">≈ No change</button><button data-v="-1">↓ Down</button></div></div><div class="qmark" id="qm_${k}"></div>`).join('');
+  $('qRows').querySelectorAll('.qbtns button').forEach(b=>b.onclick=()=>{ if(qDone) return; const k=b.parentNode.dataset.k; picks[k]=+b.dataset.v;
+    b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('pick',x===b)); $('qGo').disabled=Object.keys(picks).length<Object.keys(q.q).length;});
+  $('qGo').disabled=true;
+  stop(); S={...N0}; hot=new Set(); flagOverride={}; logEl.innerHTML=''; quizCkd=false; tert=false; for(const r of RX) rx[r.id]=false;
+  phaseEl.innerHTML='Make your picks, then lock in to watch the loop play.'; $('info').innerHTML='<h2>Predict first</h2><div>Commit to a direction for each value before you see anything move. Then watch which signal produced each change.</div>'; paint();
+  paintScore();
+}
+function paintScore(){$('qScore').textContent=`Score this session: ${score.r} / ${score.t} · best session: ${best}`;}
+$('qGo').onclick=()=>{
+  if(qDone) return; qDone=true; $('qGo').disabled=true; const q=QSET[qi];
+  const mark=()=>{
+    let r=0;
+    for(const k in q.q){const ans=q.q[k][0], ok=picks[k]===ans; if(ok) r++;
+      $('qRows').querySelectorAll(`.qbtns[data-k="${k}"] button`).forEach(b=>{const v=+b.dataset.v; b.classList.toggle('right',v===ans); b.classList.toggle('wrong',v===picks[k]&&!ok);});
+      $('qm_'+k).innerHTML=(ok?'<b>Right.</b> ':'<b>Not quite.</b> ')+q.q[k][1];}
+    score.r+=r; score.t+=Object.keys(q.q).length;
+    if(score.r>best){best=score.r; try{localStorage.setItem('physioviz-camineral-best',best);}catch(e){}}
+    paintScore();
+  };
+  const narrow=matchMedia('(max-width:900px)').matches, beh=RM()?'auto':'smooth';
+  if(narrow) $('right').scrollIntoView({behavior:beh});
+  const mark0=mark; const markThen=()=>{mark0(); if(narrow) $('paneQuiz').scrollIntoView({behavior:beh});};
+  if(q.id==='ckd') playCkd(10,false,markThen);
+  else if(q.id==='tert') playCkd(8,true,markThen);
+  else runScenario(q.id,markThen);
+};
+$('qNext').onclick=nextQ;
+
+// ---------------- tabs / modes ----------------
+let mode='normal';
+function setMode(m){
+  stop(); mode=m; quizCkd=false;
+  ['Normal','Ckd','Cmp','Quiz'].forEach(t=>{$('tab'+t).classList.toggle('on',m===t.toLowerCase());$('pane'+t).hidden=m!==t.toLowerCase();});
+  $('main').classList.toggle('wide',m==='cmp');
+  $('play').hidden=$('replay').hidden=(m==='ckd');
+  logEl.innerHTML='';
+  if(m==='normal'){markN();runScenario(selN);}
+  else if(m==='ckd'){ckdInfo();ckdApply();}
+  else if(m==='cmp'){S={...N0};hot=new Set();flagOverride={};phaseEl.innerHTML='Tap a row in the table to play it here.';$('info').innerHTML='<h2>Compare</h2><div>Each row is one condition. Read across, predict the mechanism, then tap the row to watch the loop produce that pattern.</div>';paint();}
+  else if(m==='quiz'){nextQ();}
+}
+$('tabNormal').onclick=()=>setMode('normal');
+$('tabCkd').onclick=()=>setMode('ckd');
+$('tabCmp').onclick=()=>setMode('cmp');
+$('tabQuiz').onclick=()=>setMode('quiz');
+$('play').onclick=$('replay').onclick=()=>{
+  if(!cur) {runScenario(selN);return;}
+  if(mode==='quiz'&&!qDone) return;
+  if(cur.type==='sc') runScenario(cur.id);
+  else if(cur.type==='ckd'){const g=gfr; gfr=100; runDecline(g);}
+};
+
+// ---------------- theme ----------------
+(function(){
+  const root=document.documentElement, btn=$('theme');
+  const sys=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':sys();
+  try{const t=localStorage.getItem('physioviz-theme'); if(t) root.dataset.theme=t;}catch(e){}
+  const label=()=>btn.textContent=isDark()?'☀ Light':'☾ Dark';
+  btn.onclick=()=>{root.dataset.theme=isDark()?'light':'dark'; try{localStorage.setItem('physioviz-theme',root.dataset.theme);}catch(e){} label();};
+  label();
+})();
+
+// expose for testing
+window.__camin={SC,ckd,N0,QSET,MILES};
+lastLay=matchMedia('(max-width:620px)').matches;
+build();
+markN();
+showInfo(selN);
+setTimeout(()=>runScenario(selN),400);
+})();
+</script>
+</body>
+</html>
