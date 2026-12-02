@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Potassium Shift vs Balance</title>
+<style>
+:root{
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#1d2330; --muted:#6b7280; --line:#e3ded3;
+  --icf:#6c5ce7; --icf-soft:#e7e3ff; --ecf:#0aa5a5; --ecf-soft:#d7f4f2;
+  --na:#e0a800; --k:#8f7cf0; --water:#3b82f6; --accent:#e4572e;
+  --hypo:#2563eb; --hyper:#d9481f; --iso:#64748b; --sel:#1d2330;
+  /* added for this tool: shift = blue, balance = gold (colorblind-safe pair, always labeled) */
+  --shift:#1d4ed8; --bal:#b7791f; --lo:#2563eb; --hi:#c27803; --kdot:#6c5ce7;
+  --grid:#efe6e1; --gridb:#e2d3cc; --trace:#1d2330; --mem:#cfc8ba;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+    --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+    --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+    --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+    --shift:#7cb4ff; --bal:#ffc933; --lo:#7cb4ff; --hi:#ffb347; --kdot:#b3a6ff;
+    --grid:#222833; --gridb:#2f3745; --trace:#e8ebf2; --mem:#3a4252;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12151c; --panel:#1a1f29; --ink:#e8ebf2; --muted:#9aa3b2; --line:#2a313e;
+  --icf:#9b8cff; --icf-soft:#2a2550; --ecf:#2fd0c8; --ecf-soft:#123a3a;
+  --na:#ffc933; --k:#b3a6ff; --water:#7cc4ff; --accent:#ff7a52; --sel:#e8ebf2;
+  --hypo:#3b82f6; --hyper:#e4572e; --iso:#5b6678;
+  --shift:#7cb4ff; --bal:#ffc933; --lo:#7cb4ff; --hi:#ffb347; --kdot:#b3a6ff;
+  --grid:#222833; --gridb:#2f3745; --trace:#e8ebf2; --mem:#3a4252;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+header{padding:20px 20px 6px;max-width:1240px;margin:0 auto}
+@media(max-width:900px){header{padding:16px 16px 6px}}
+h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin-top:4px;font-size:14px}
+main{max-width:1240px;margin:0 auto;padding:12px 20px 40px;display:grid;grid-template-columns:400px 1fr;gap:18px}
+@media(max-width:900px){main{grid-template-columns:1fr;padding:12px 16px 40px}}
+main>section{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.topt{max-width:1240px;margin:6px auto 0;padding:0 20px}
+@media(max-width:900px){.topt{padding:0 16px}}
+.topt button{flex:1 1 140px}
+.tabs button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);padding:7px;border-radius:9px;cursor:pointer;font-weight:600;min-height:40px}
+.tabs button.on{background:var(--ink);color:var(--bg)}
+.stage svg{width:100%;height:auto;display:block}
+.controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.btn{border:0;background:var(--accent);color:#fff;font-weight:700;padding:8px 14px;border-radius:9px;cursor:pointer;min-height:40px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.phase{font-size:13.5px;color:var(--ink);min-height:40px;flex:1 1 100%;background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px}
+.read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.read div{border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.read b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.read span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.read small{display:block;font-size:11.5px;color:var(--muted)}
+@media(max-width:560px){.read{grid-template-columns:repeat(2,1fr)}}
+.info h2{margin:2px 0 4px;font-size:18px}
+.info .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:4px;color:#fff}
+.info dl{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;margin:10px 0 0}
+@media(max-width:560px){.info dl{grid-template-columns:1fr}}
+.info dt{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.info dd{margin:0}
+.sliders label{display:block;font-size:13px;font-weight:600;margin-top:12px}
+.sliders input{width:100%;min-height:32px}
+.sliders .v{float:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.quick button{font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:4px 12px;cursor:pointer;min-height:40px}
+.quick button.on{border-color:var(--sel);box-shadow:0 0 0 1.5px var(--sel) inset}
+.halo{paint-order:stroke;stroke:var(--panel);stroke-width:3.5px;stroke-linejoin:round}
+.themebtn{float:right;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:600;font-size:13px;min-height:40px}
+input[type=range]{accent-color:var(--accent)}
+.whybox{background:var(--bg);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-top:10px;font-size:13.5px}
+.grp{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:12px}
+.grp .sw{display:inline-block;width:18px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.howto{font-size:12.5px;color:var(--muted);margin:0 0 6px}
+.sect{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:12px 0 2px}
+.ecgfeat{font-size:13px;margin-top:4px;min-height:20px}
+.tx{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 10px;margin-top:6px;cursor:pointer;min-height:44px}
+.tx b{font-size:13.5px}
+.tx span{display:block;font-size:11.5px;color:var(--muted)}
+.tx:disabled{opacity:.5;cursor:not-allowed}
+.tx.given{border-style:dashed}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin-top:6px;min-height:32px}
+.chk input{width:18px;height:18px}
+ol.tl{margin:8px 0 0;padding-left:20px;font-size:12.5px}
+ol.tl li{margin:3px 0}
+.qrow{margin-top:12px}
+.qrow .ql{font-size:13px;font-weight:700}
+.picks{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.picks button{flex:1 1 90px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;padding:6px 8px;cursor:pointer;min-height:40px;font-size:13px}
+.picks button.on{background:var(--ink);color:var(--bg)}
+.picks button.ok{box-shadow:0 0 0 2.5px var(--lo) inset}
+.picks button.bad{box-shadow:0 0 0 2.5px var(--hi) inset;text-decoration:line-through}
+.qcase{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px}
+.qcase b{display:block;font-size:15px;margin-bottom:2px}
+#qResult{font-size:13.5px;margin-top:10px}
+#qResult p{margin:4px 0}
+.score{font-size:13px;color:var(--muted);margin-top:8px}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <button class="themebtn" id="theme" aria-label="Toggle dark mode">☾ Dark</button>
+  <h1>Potassium: shift vs balance</h1>
+  <div class="sub">Almost all of the body's K⁺ sits inside cells, so a tiny move across the cell membrane swings serum K⁺ a lot, while true gains and losses change the total.</div>
+</header>
+<nav class="tabs topt">
+  <button id="tabScen" class="on">Scenarios</button>
+  <button id="tabBuild">Build your own</button>
+  <button id="tabTreat">Treat hyperkalemia</button>
+  <button id="tabQuiz">Predict first</button>
+</nav>
+<main id="main">
+  <section>
+    <div class="card">
+      <div id="scenPane">
+        <div class="note" style="margin-top:0">Tap a scenario to watch it play from a normal body.</div>
+        <div class="grp"><span class="sw" style="border-color:var(--shift)"></span>Shifts: K⁺ crosses the cell membrane, total body K⁺ unchanged</div>
+        <div class="quick" id="qShift"></div>
+        <div class="grp"><span class="sw" style="border-color:var(--bal);border-top-style:dashed"></span>Balance: K⁺ enters or leaves the body</div>
+        <div class="quick" id="qBal"></div>
+        <div class="grp">Workshop cases (shift, balance or both)</div>
+        <div class="quick" id="qCase"></div>
+      </div>
+      <div id="buildPane" class="sliders" hidden>
+        <label for="sShift">Shift across the cell membrane <span class="v" id="sShiftV"></span><input id="sShift" type="range" min="-40" max="40" step="1" value="0"></label>
+        <div class="note">Left = into cells (insulin, β2 agonist, alkalosis). Right = out of cells (acidosis, lysis, insulin lack, digoxin).</div>
+        <label for="sBal">Net gain or loss for the body <span class="v" id="sBalV"></span><input id="sBal" type="range" min="-500" max="300" step="10" value="0"></label>
+        <div class="note">Left = net loss (urine or stool). Right = net gain (intake the kidney fails to excrete).</div>
+        <div class="quick"><button id="bReset">Reset to normal</button></div>
+        <div class="note">Try a 14 mEq shift out of cells: about 0.4% of the K⁺ inside cells, and serum K⁺ jumps a full 1 mEq/L. A 280 mEq loss from the body is needed to drop serum K⁺ by the same amount, because cells give up K⁺ to refill the ECF.</div>
+      </div>
+      <div id="treatPane" hidden>
+        <div class="qcase"><b>Patient: kidney failure, K⁺ 7.4 mEq/L</b>Peaked T waves, P waves fading and the QRS starting to widen. Give treatments in any order and watch which part of the diagram each one acts on.</div>
+        <label class="chk"><input type="checkbox" id="cAcid" checked> Metabolic acidosis present</label>
+        <label class="chk"><input type="checkbox" id="cUrine" checked> Still making urine</label>
+        <div class="sect">1. Stabilize the membrane</div>
+        <div id="tx1"></div>
+        <div class="sect">2. Shift K⁺ into cells</div>
+        <div id="tx2"></div>
+        <div class="sect">3. Remove K⁺ from the body</div>
+        <div id="tx3"></div>
+        <div class="controls"><button class="btn" id="tLater">⏩ 4 to 6 hours later</button><button class="btn ghost" id="tReset">Reset patient</button></div>
+        <ol class="tl" id="tLog"></ol>
+      </div>
+      <div id="quizPane" hidden>
+        <div class="qcase" id="qCaseBox"></div>
+        <div class="qrow"><div class="ql">Serum K⁺?</div><div class="picks" data-q="serum"><button data-v="up">↑ Up</button><button data-v="down">↓ Down</button><button data-v="none">No change</button></div></div>
+        <div class="qrow"><div class="ql">Total body K⁺?</div><div class="picks" data-q="total"><button data-v="up">↑ Up</button><button data-v="down">↓ Down</button><button data-v="none">No change</button></div></div>
+        <div class="qrow"><div class="ql">ECG?</div><div class="picks" data-q="ecg"><button data-v="hyper">Hyperkalemia changes</button><button data-v="hypo">Hypokalemia changes</button><button data-v="none">No clear change</button></div></div>
+        <div class="controls"><button class="btn" id="qGo" disabled>▶ Play and check</button><button class="btn ghost" id="qNext">Next scenario</button></div>
+        <div id="qResult"></div>
+        <div class="score" id="qScore"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card stage" id="stage">
+      <p class="howto"><b>How to read this:</b> each purple dot is 4 mEq of K⁺. Box width is volume (cells 28 L, ECF 14 L). <b style="color:var(--shift)">Blue solid arrows</b> are shifts across the cell membrane; <b style="color:var(--bal)">gold dashed arrows</b> are balance changes across the body's edge.</p>
+      <svg id="dia" viewBox="0 0 720 372" role="img" aria-label="Potassium inside cells versus extracellular fluid, with the Na/K ATPase on the membrane"></svg>
+      <div class="sect">Membrane: resting potential vs threshold</div>
+      <svg id="gauge" viewBox="0 0 720 70" role="img" aria-label="Resting membrane potential and threshold potential"></svg>
+      <div class="sect">ECG strip (driven by serum K⁺)</div>
+      <svg id="ecg" viewBox="0 0 720 160" role="img" aria-label="ECG strip that changes with serum potassium"></svg>
+      <div class="ecgfeat" id="ecgFeat"></div>
+      <div class="controls">
+        <button class="btn" id="play">▶ Play</button>
+        <button class="btn ghost" id="replay">Replay</button>
+        <div class="phase" id="phase"></div>
+      </div>
+      <div class="read">
+        <div><span>Serum K⁺</span><b id="rK">4.0</b><small id="rKs">mEq/L · normal</small></div>
+        <div><span>Total body K⁺</span><b id="rT">3,976</b><small id="rTs">mEq · 100%</small></div>
+        <div><span>Cell K⁺</span><b id="rI">140</b><small id="rIs">mEq/L · 98.6% of total</small></div>
+        <div><span>Resting potential</span><b id="rM">−70</b><small id="rMs">mV</small></div>
+      </div>
+      <div class="note">Model: 28 L cells at 140 mEq/L, 14 L ECF at 4.0 mEq/L (3,976 mEq total). Shifts move K⁺ straight between the two. For balance changes the cells buffer: about 95% of a loss comes out of cells (about 280 mEq lost per 1 mEq/L fall), and about 80% of a gain goes into cells; an acute load is buffered less. Amounts are sized to land on textbook serum values; the directions are the point. Resting potential and ECG thresholds are illustrative: real ECGs correlate loosely with the K⁺ number.</div>
+    </div>
+    <div class="card info" id="info" style="margin-top:14px"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+const ICFV=28, ECFV=14, DOT=4;
+const BASE={icfK:3920, ecfK:56};
+const T0=BASE.icfK+BASE.ecfK;
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const minus=s=>String(s).replace('-','−');
+const serumOf=s=>s.ecfK/ECFV;
+const emOf=k=>-70+46*Math.log10(Math.max(0.5,k)/4);
+
+// ---------- scenario content ----------
+// step types: shift (amt>0 = out of cells), bal (amt>0 = into body; frac = share that stays in ECF), none, ca
+const LF=0.05, GF=0.2; // loss / gain fraction left in ECF after cells buffer
+const P={
+ insulin:{g:'shift',name:'Insulin',kind:'shift',q:'A healthy person gets a dose of insulin with glucose.',
+  steps:[{type:'shift',amt:-8,pump:'fast',cap:'Insulin switches on the Na⁺/K⁺-ATPase in muscle and liver → K⁺ is pumped <b>into cells</b> → serum K⁺ falls. Nothing left the body, so total body K⁺ is unchanged.'}],
+  pearl:'This is why insulin is the fastest way to lower serum K⁺, and why a big carbohydrate meal can unmask hypokalemic periodic paralysis.'},
+ beta2:{g:'shift',name:'β2 agonist',kind:'shift',q:'An asthmatic takes repeated albuterol nebs (or has a big epinephrine surge).',
+  steps:[{type:'shift',amt:-7,pump:'fast',cap:'β2 stimulation (epinephrine, albuterol) speeds the Na⁺/K⁺-ATPase → K⁺ moves <b>into cells</b> → serum K⁺ falls.'}],
+  pearl:'Thyroid hormone (T3) works the same direction by making more pumps.'},
+ alk:{g:'shift',name:'Alkalosis',kind:'shift',q:'Metabolic alkalosis develops.',
+  steps:[{type:'shift',amt:-3,cap:'Alkalosis: H⁺ leaves cells to buffer the ECF, and K⁺ moves in to balance the charge → serum K⁺ falls a little. A minor effect.'}],
+  pearl:'Most hypokalemia that travels with alkalosis is really renal loss (aldosterone, diuretics); the shift itself is small.'},
+ insdef:{g:'shift',name:'Insulin lack + hyperglycemia',kind:'shift',q:'Insulin runs out and glucose climbs very high (no time yet for urine losses).',
+  steps:[{type:'shift',amt:12,pump:'slow',cap:'No insulin → the pump loses its main stimulus → K⁺ that should be taken up stays <b>outside cells</b> → serum K⁺ rises.'},
+         {type:'shift',amt:12,cap:'High glucose makes the ECF hypertonic → water leaves cells and drags K⁺ with it (solvent drag) → more K⁺ <b>out of cells</b>.'}],
+  pearl:'Mannitol does the same thing: water pulled out of cells concentrates cell K⁺ and carries it out.'},
+ nagma:{g:'shift',name:'Mineral acid (normal gap)',kind:'shift',q:'A normal anion gap acidosis (HCl load or lots of chloride-rich IV fluid).',
+  steps:[{type:'shift',amt:14,cap:'Inorganic acid: H⁺ enters cells with Cl⁻ and builds up inside → the extra positive charge pushes K⁺ <b>out of cells</b> through K⁺ channels → serum K⁺ rises.'}],
+  pearl:'The normal anion gap (inorganic) acidosis is the kind that raises serum K⁺.'},
+ lactic:{g:'shift',name:'Organic acid (lactate)',kind:'none',q:'Lactic acidosis develops (organic acid, high anion gap).',
+  steps:[{type:'none',label:'H⁺ + lactate in, no K⁺ out',cap:'Organic acid: H⁺ enters cells together with its anion through the monocarboxylate transporter and is metabolized, so H⁺ does not pile up inside → nothing pushes K⁺ out → <b>serum K⁺ stays put</b>.'}],
+  pearl:'High anion gap acidosis does not raise K⁺ by itself. In DKA the high K⁺ comes from insulin lack and hyperosmolality, not the ketoacids.'},
+ bblock:{g:'shift',name:'β-blocker',kind:'shift',q:'A nonselective β-blocker is started.',
+  steps:[{type:'shift',amt:4,pump:'slow',cap:'Blocking β2 removes epinephrine\'s push on the pump → a little less K⁺ uptake → serum K⁺ creeps up. It matters most after a K⁺ load or exercise.'}],
+  pearl:'Small alone; adds up with ACE inhibitors, K⁺-sparing diuretics or kidney disease.'},
+ digoxin:{g:'shift',name:'Digoxin toxicity',kind:'shift',q:'Digoxin toxicity.',
+  steps:[{type:'shift',amt:22,pump:'block',cap:'Digoxin blocks the Na⁺/K⁺-ATPase → K⁺ keeps leaking out through channels but is not pumped back → K⁺ builds up <b>outside cells</b>.'}],
+  pearl:'Hyperkalemia in acute digoxin poisoning tracks how badly the pump is blocked.'},
+ rhabdo:{g:'shift',name:'Cell lysis (rhabdo)',kind:'shift',route:'lysis',q:'Crush injury with rhabdomyolysis.',
+  steps:[{type:'shift',amt:35,route:'lysis',cap:'Muscle cells break open → their K⁺ pours straight into the ECF (no channel needed) → serum K⁺ jumps. Hemolysis and tumor lysis do the same.'}],
+  pearl:'The K⁺ never left the body, it just left the cells. A hemolyzed blood sample does this in the tube (pseudohyperkalemia).'},
+ succ:{g:'shift',name:'Succinylcholine',kind:'shift',q:'Succinylcholine is given for intubation.',
+  steps:[{type:'shift',amt:7,cap:'Succinylcholine holds muscle nicotinic channels open → K⁺ leaks <b>out of cells</b> → serum K⁺ rises about 0.5 mEq/L, far more after burns, crush or denervation.'}],
+  pearl:'Denervated or burned muscle grows extra receptors, which is why the rise can be lethal there.'},
+
+ meal:{g:'bal',name:'K⁺-rich meal, normal kidneys',kind:'bal',q:'A healthy person eats a K⁺-rich meal and waits a few hours.',
+  steps:[{type:'bal',amt:100,frac:GF,route:'intake',pump:'fast',cap:'About 100 mEq absorbed from the gut → insulin and epinephrine move most of it <b>into cells</b> within minutes → serum K⁺ rises only a little.'},
+         {type:'bal',amt:-100,frac:GF,route:'kidney',cap:'Over the next hours aldosterone and the K⁺ itself drive secretion through ROMK in the collecting duct → the kidney <b>excretes the load</b> → back to baseline.'}],
+  pearl:'Cells are the minute-to-minute buffer; the kidney is the long-term exit. Roughly 90% leaves in urine, 10% in stool.'},
+ acei:{g:'bal',name:'ACE inhibitor / ARB',kind:'bal',q:'An ACE inhibitor (or ARB) is started; diet unchanged.',
+  steps:[{type:'bal',amt:42,frac:GF,route:'intake',cap:'Less angiotensin II → less aldosterone → fewer open ENaC and ROMK channels in principal cells → the kidney excretes less than the diet brings in → K⁺ <b>accumulates</b>.'}],
+  pearl:'Watch K⁺ when an ACE inhibitor or ARB meets CKD or a K⁺-sparing diuretic.'},
+ kspar:{g:'bal',name:'K⁺-sparing diuretic',kind:'bal',q:'Spironolactone or amiloride is started.',
+  steps:[{type:'bal',amt:42,frac:GF,route:'intake',cap:'Spironolactone, eplerenone, finerenone block the mineralocorticoid receptor; amiloride and triamterene (and trimethoprim) block ENaC → less Na⁺ entry, a less negative lumen → less K⁺ secreted through ROMK → K⁺ <b>accumulates</b>.'}],
+  pearl:'The same drugs are the right diuretics when aldosterone excess is the problem.'},
+ ckd:{g:'bal',name:'Advanced CKD',kind:'bal',q:'Advanced CKD with a high-K⁺ diet.',
+  steps:[{type:'bal',amt:126,frac:GF,route:'intake',cap:'Too few nephrons. Each one secretes more K⁺ than normal, but a high-K⁺ diet outruns them → K⁺ <b>accumulates</b>; the higher serum K⁺ is what keeps driving the extra secretion.'}],
+  pearl:'Balance holds in CKD only at the price of a higher serum K⁺.'},
+ adrenal:{g:'bal',name:'Low aldosterone',kind:'bal',q:'Adrenal insufficiency (no aldosterone).',
+  steps:[{type:'bal',amt:120,frac:GF,route:'intake',cap:'No aldosterone → few open ENaC and ROMK channels → principal cells secrete little K⁺ → K⁺ <b>accumulates</b>.'}],
+  pearl:'Aldosterone resistance (type 4 RTA) and low distal Na⁺ delivery land in the same place.'},
+ diur:{g:'bal',name:'Loop or thiazide diuretic',kind:'bal',q:'A loop or thiazide diuretic is started.',
+  steps:[{type:'bal',amt:-220,frac:LF,route:'kidney',cap:'More Na⁺ and fluid reach the collecting duct → more Na⁺ in through ENaC (lumen more negative) and high flow opens BK channels → more K⁺ secreted. Volume loss turns on aldosterone. The urine K⁺ comes almost entirely <b>out of cells</b>.'}],
+  pearl:'Bartter syndrome mimics a loop diuretic; Gitelman mimics a thiazide.'},
+ gi:{g:'bal',name:'Diarrhea / laxatives',kind:'bal',q:'Weeks of diarrhea or laxative abuse.',
+  steps:[{type:'bal',amt:-220,frac:LF,route:'gi',cap:'Stool K⁺ leaves the body. Cells give up K⁺ to refill the ECF → <b>total body K⁺ falls a lot</b> while serum K⁺ falls less.'}],
+  pearl:'Cation exchange binders remove K⁺ by this same exit on purpose.'},
+ hypomg:{g:'bal',name:'Low magnesium',kind:'bal',q:'Hypomagnesemia (for example from a loop diuretic or alcohol).',
+  steps:[{type:'bal',amt:-120,frac:LF,route:'kidney',cap:'Low Mg²⁺ removes the normal brake on ROMK → more K⁺ secreted into urine → K⁺ lost from the body.'}],
+  pearl:'Hypokalemia will not correct until the Mg²⁺ is replaced.'},
+
+ c1:{g:'case',name:'Case 1: DKA on an ACE inhibitor',kind:'both',q:'Type 1 diabetic, out of insulin for 4 days, still taking lisinopril; very thirsty, glucose near 700, fruity breath, dry and hypotensive.',
+  steps:[{type:'shift',amt:23,pump:'slow',cap:'No insulin → the pump loses its stimulus → K⁺ stays <b>outside cells</b>.'},
+         {type:'shift',amt:23,cap:'Glucose near 700 → hypertonic ECF pulls water out of cells, dragging K⁺ along (solvent drag). The ketoacids themselves do not push K⁺ out.'},
+         {type:'bal',amt:-300,frac:LF,route:'kidney',cap:'Glucose in the urine → osmotic diuresis → days of urinary K⁺ loss. The ACE inhibitor and the AKI slow excretion, so serum stays high, but <b>total body K⁺ is now low</b>.'}],
+  pearl:'High serum K⁺ with a depleted total: the textbook picture of shift and balance pulling in opposite directions. Press the next case to start insulin.'},
+ c1b:{g:'case',name:'Case 1, then insulin',kind:'both',q:'The DKA patient above (high serum K⁺) is started on an insulin drip.',
+  steps:null, // built below from c1
+  pearl:'Before or with insulin, plan K⁺ replacement; phosphate can fall too.'},
+ c2:{g:'case',name:'Case 2: KCl overdose',kind:'bal',q:'Swallows sixty 10 mEq KCl tablets; seen 2 hours later with diffuse weakness.',
+  steps:[{type:'bal',amt:400,frac:0.135,route:'intake',pump:'fast',cap:'About 600 mEq swallowed; by 2 hours roughly 400 is absorbed. Insulin and epinephrine push most of it into cells, but not fast enough → ECF K⁺ <b>soars</b>.'}],
+  pearl:'Weakness: the resting potential sits near threshold, Na⁺ channels inactivate, and muscle cannot fire.'},
+ c3:{g:'case',name:'Case 3: hidden thiazide',kind:'bal',q:'Very thin teen, BP 84/52, denies vomiting or diarrhea, her father takes hydrochlorothiazide; HCO₃⁻ 34.',
+  steps:[{type:'bal',amt:-450,frac:LF,route:'kidney',cap:'Thiazide → more Na⁺ reaches the collecting duct → more Na⁺ in through ENaC and K⁺ out through ROMK. Volume loss raises aldosterone, high flow opens BK, and low Mg²⁺ adds ROMK loss.'},
+         {type:'shift',amt:-4,cap:'The contraction alkalosis (HCO₃⁻ 34) shifts a little K⁺ <b>into cells</b>.'}],
+  pearl:'High urine Cl⁻ points to a diuretic; Gitelman syndrome looks the same.'},
+ c4:{g:'case',name:'Case 4: aldosterone excess',kind:'bal',q:'Middle-aged man, BP 170/80 on repeat checks, leg weakness, no medications; HCO₃⁻ 32.',
+  steps:[{type:'bal',amt:-335,frac:LF,route:'kidney',cap:'Too much aldosterone (or cortisol acting on the receptor) → more open ENaC and ROMK → Na⁺ held (BP up), K⁺ <b>wasted</b> in urine.'},
+         {type:'shift',amt:-3,cap:'The metabolic alkalosis (HCO₃⁻ 32) shifts a little more K⁺ <b>into cells</b>.'}],
+  pearl:'Treat the BP with a K⁺-sparing diuretic; any other class raises distal Na⁺ delivery and wastes more K⁺.'},
+ c5:{g:'case',name:'Case 5: tumor lysis',kind:'shift',route:'lysis',q:'Aggressive B cell lymphoma, 2 days into induction chemotherapy; creatinine rising, phosphate and uric acid high.',
+  steps:[{type:'shift',amt:40,route:'lysis',cap:'Chemotherapy kills tumor cells → the K⁺ they held (plus phosphate and uric acid) spills into the ECF. The AKI that follows means the kidney cannot clear it.'}],
+  pearl:'IV fluid raises distal Na⁺ delivery and flow to help the kidney excrete K⁺; if anuric, dialysis.'},
+ c6:{g:'case',name:'Case 6: licorice',kind:'bal',q:'Healthy student taking daily black licorice root supplements for 3 weeks; weak, BP 162/92, HCO₃⁻ 30, renin and aldosterone both low.',
+  steps:[{type:'bal',amt:-280,frac:LF,route:'kidney',cap:'Glycyrrhetinic acid blocks 11β-HSD2 → cortisol is no longer turned into cortisone in principal cells → cortisol sits on the mineralocorticoid receptor → ENaC and ROMK open → K⁺ <b>wasted</b>, BP up.'},
+         {type:'shift',amt:-3,cap:'Alkalosis (HCO₃⁻ 30) shifts a little K⁺ <b>into cells</b>.'}],
+  pearl:'Renin and aldosterone are low because the volume expansion (and the low K⁺) turn them off. Same picture with an 11β-HSD2 mutation or a flood of ectopic ACTH.'}
+};
+P.c1b.steps=P.c1.steps.concat([{type:'shift',amt:-46,pump:'fast',cap:'Insulin started → pump on → K⁺ moves back <b>into cells</b>. Serum K⁺ drops below normal, because total body K⁺ was low all along. Replace K⁺ (and watch phosphate).'}]);
+const KTAG={shift:['Shift','var(--shift)','Total body K⁺ unchanged'],bal:['Balance','var(--bal)','Total body K⁺ changes'],both:['Shift + balance','var(--iso)','Both at once'],none:['No shift','var(--iso)','Nothing moves']};
+
+// ---------- diagram ----------
+const dia=document.getElementById('dia');
+function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||dia).appendChild(e);return e;}
+const IX=20,IW=400,MX=432,EX=444,EW=200,TOP=44,BOT=306,EDGE=652;
+el('rect',{x:IX,y:TOP,width:IW,height:BOT-TOP,rx:10,fill:'var(--icf-soft)',stroke:'var(--icf)','stroke-width':2});
+el('rect',{x:EX,y:TOP,width:EW,height:BOT-TOP,rx:10,fill:'var(--ecf-soft)',stroke:'var(--ecf)','stroke-width':2});
+// membrane (bilayer)
+el('rect',{x:MX-6,y:TOP-6,width:12,height:BOT-TOP+12,fill:'var(--mem)'});
+el('line',{x1:MX-6,y1:TOP-6,x2:MX-6,y2:BOT+6,stroke:'var(--muted)','stroke-width':1.2});
+el('line',{x1:MX+6,y1:TOP-6,x2:MX+6,y2:BOT+6,stroke:'var(--muted)','stroke-width':1.2});
+// body edge
+el('line',{x1:EDGE,y1:TOP-10,x2:EDGE,y2:BOT+10,stroke:'var(--muted)','stroke-dasharray':'3 4'});
+const txt=(x,y,s,a={})=>{const e=el('text',Object.assign({x,y,'font-size':13,fill:'var(--ink)'},a));e.textContent=s;return e;};
+txt(IX+IW/2,30,'Inside cells (ICF, 28 L)',{'text-anchor':'middle','font-weight':700,fill:'var(--icf)'});
+txt(EX+EW/2,30,'ECF (14 L)',{'text-anchor':'middle','font-weight':700,fill:'var(--ecf)'});
+txt(686,30,'Outside',{'text-anchor':'middle','font-size':11.5,fill:'var(--muted)'});
+// outside endpoints
+const OUT={intake:[700,78],dialysis:[700,150],kidney:[700,210],gi:[700,280]};
+const OLAB={intake:'Diet',dialysis:'Dialyzer',kidney:'Urine',gi:'Stool'};
+const outLabels={};
+for(const r in OUT){outLabels[r]=txt(OUT[r][0]-14,OUT[r][1]-10,OLAB[r],{'text-anchor':'middle','font-size':12,fill:'var(--muted)'});}
+outLabels.dialysis.setAttribute('opacity',0);
+// pump + channel
+const PUMP=[MX,108], CHAN=[MX,250];
+const pumpG=el('g',{transform:`translate(${PUMP[0]} ${PUMP[1]})`});
+el('circle',{r:17,fill:'var(--panel)',stroke:'var(--shift)','stroke-width':2.5},pumpG);
+const rot=el('g',{},pumpG);
+el('path',{d:'M-9 -4 A10 10 0 1 1 -4 9',fill:'none',stroke:'var(--shift)','stroke-width':2.2},rot);
+el('path',{d:'M-4 9 l-1 -6 M-4 9 l6 -1',fill:'none',stroke:'var(--shift)','stroke-width':2.2,'stroke-linecap':'round'},rot);
+const xMark=el('path',{d:'M-14 -14 L14 14 M14 -14 L-14 14',stroke:'var(--hi)','stroke-width':4,'stroke-linecap':'round',opacity:0},pumpG);
+txt(MX-24,PUMP[1]-24,'Na⁺/K⁺-ATPase',{'text-anchor':'end','font-size':12,'font-weight':700,class:'halo'});
+txt(MX-24,PUMP[1]-10,'3 Na⁺ out, 2 K⁺ in',{'text-anchor':'end','font-size':11,fill:'var(--muted)',class:'halo'});
+const pumpNote=txt(MX-24,PUMP[1]+4,'',{'text-anchor':'end','font-size':11.5,'font-weight':700,fill:'var(--hi)',class:'halo'});
+el('rect',{x:MX-7,y:CHAN[1]-15,width:14,height:30,rx:3,fill:'var(--panel)',stroke:'var(--muted)','stroke-width':1.5});
+el('line',{x1:MX,y1:CHAN[1]-11,x2:MX,y2:CHAN[1]+11,stroke:'var(--bg)','stroke-width':3});
+txt(MX-14,CHAN[1]+30,'K⁺ channel (leak)',{'text-anchor':'end','font-size':11.5,fill:'var(--muted)',class:'halo'});
+// dot layers
+const dotL=el('g',{}), flyL=el('g',{});
+// labels over boxes
+const ecfBig=txt(EX+EW/2,TOP+26,'4.0 mEq/L',{'text-anchor':'middle','font-size':20,'font-weight':800,class:'halo'});
+const ecfSmall=txt(EX+EW/2,TOP+43,'56 mEq',{'text-anchor':'middle','font-size':12,fill:'var(--muted)',class:'halo'});
+const icfStat=txt(IX+IW/2,BOT+20,'',{'text-anchor':'middle','font-size':12.5});
+const ecfStat=txt(EX+EW/2,BOT+20,'',{'text-anchor':'middle','font-size':12.5});
+txt(IX,BOT+42,'1 dot = 4 mEq K⁺',{'font-size':12,fill:'var(--muted)'});
+// arrows
+const defs=el('defs',{});
+function marker(id,col){const m=el('marker',{id,viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:6,markerHeight:6,orient:'auto-start-reverse'},defs);el('path',{d:'M0 0 L10 5 L0 10 z',fill:col},m);}
+marker('mS','var(--shift)');marker('mB','var(--bal)');marker('mN','var(--muted)');
+const shiftA=el('path',{fill:'none',stroke:'var(--shift)','stroke-width':4,'marker-end':'url(#mS)',opacity:0});
+const shiftT=txt(MX,0,'',{'text-anchor':'middle','font-size':12,'font-weight':800,fill:'var(--shift)',class:'halo',opacity:0});
+const balA=el('path',{fill:'none',stroke:'var(--bal)','stroke-width':4,'stroke-dasharray':'8 5','marker-end':'url(#mB)',opacity:0});
+const balT=txt(EDGE,0,'',{'text-anchor':'middle','font-size':12,'font-weight':800,fill:'var(--bal)',class:'halo',opacity:0});
+const legY=BOT+42;
+el('line',{x1:250,y1:legY-4,x2:280,y2:legY-4,stroke:'var(--shift)','stroke-width':3.5});
+txt(285,legY,'shift (membrane)',{'font-size':12,fill:'var(--muted)'});
+el('line',{x1:410,y1:legY-4,x2:440,y2:legY-4,stroke:'var(--bal)','stroke-width':3.5,'stroke-dasharray':'7 4'});
+txt(445,legY,'balance (body edge)',{'font-size':12,fill:'var(--muted)'});
+
+function setArrows(st){
+  // st: {shift:dir(+1 out,-1 in,0), route, bal:dir, label, lysis, none}
+  if(st.shift){
+    const y=st.lysis?180:(st.shift>0?CHAN[1]:PUMP[1]);
+    const d=st.shift>0?`M${MX-46} ${y} L${MX+46} ${y}`:`M${MX+46} ${y} L${MX-46} ${y}`;
+    shiftA.setAttribute('d',d);shiftA.setAttribute('stroke',st.none?'var(--muted)':'var(--shift)');shiftA.setAttribute('marker-end',st.none?'url(#mN)':'url(#mS)');
+    shiftA.setAttribute('stroke-dasharray',st.none?'3 4':'none');shiftA.setAttribute('opacity',1);
+    shiftT.setAttribute('x',st.shift>0?MX+70:MX-70);shiftT.setAttribute('y',y-12);shiftT.setAttribute('fill',st.none?'var(--muted)':'var(--shift)');
+    shiftT.textContent=st.label||(st.shift>0?'SHIFT OUT':'SHIFT IN');shiftT.setAttribute('opacity',1);
+  } else {shiftA.setAttribute('opacity',0);shiftT.setAttribute('opacity',0);}
+  if(st.bal){
+    const o=OUT[st.route]||OUT.kidney, y=o[1];
+    const d=st.bal>0?`M${EDGE+44} ${y} L${EDGE-34} ${y}`:`M${EDGE-34} ${y} L${EDGE+44} ${y}`;
+    balA.setAttribute('d',d);balA.setAttribute('opacity',1);
+    balT.setAttribute('x',EDGE-80);balT.setAttribute('y',y+4);
+    balT.textContent=st.bal>0?'GAIN':'LOSS';balT.setAttribute('opacity',1);
+  } else {balA.setAttribute('opacity',0);balT.setAttribute('opacity',0);}
+  outLabels.dialysis.setAttribute('opacity',st.route==='dialysis'||dialysisSeen?1:0);
+}
+let dialysisSeen=false;
+
+// ---------- dots ----------
+const ISL=[],ESL=[];
+for(let r=0;r<30;r++)for(let c=0;c<40;c++)ISL.push({x:IX+8+c*9.75+(r%2)*3,y:TOP+9+r*8.6,used:false});
+for(let r=0;r<20;r++)for(let c=0;c<17;c++)ESL.push({x:EX+12+c*10.8+(r%2)*3,y:TOP+56+r*10.2,used:false});
+let seedR=7;const rnd=()=>{seedR=(seedR*16807)%2147483647;return seedR/2147483647;};
+function takeSlot(arr){let free=arr.filter(s=>!s.used);if(!free.length)return null;const s=free[Math.floor(rnd()*free.length)];s.used=true;return s;}
+let dots=[];
+function mkDot(comp,slot){const d={comp,slot,e:el('circle',{r:2.6,fill:'var(--kdot)'},dotL),fly:null,jx:0,jy:0};if(slot){d.e.setAttribute('cx',slot.x);d.e.setAttribute('cy',slot.y);}dots.push(d);return d;}
+function countIn(c){let n=0;for(const d of dots){if(d.fly?d.fly.dest===c:d.comp===c)n++;}return n;}
+function settled(c){return dots.filter(d=>!d.fly&&d.comp===c);}
+function curPos(d){if(d.fly)return d.fly.cur;return [d.slot.x+d.jx,d.slot.y+d.jy];}
+function fly(d,dest,via,outTo){
+  const from=curPos(d);
+  if(d.slot){d.slot.used=false;d.slot=null;}
+  let to;
+  if(outTo){to=outTo;}else{d.slot=takeSlot(dest==='I'?ISL:ESL);if(!d.slot){to=from;}else to=[d.slot.x,d.slot.y];}
+  const pts=[from];if(via)pts.push(via);pts.push(to);
+  d.fly={pts,k:0,dest:outTo?'out':dest,cur:from};flyL.appendChild(d.e);
+}
+let memRoute='chan', outRoute='kidney';
+function reconcile(snap){
+  const tI=Math.round(S.icfK/DOT), tE=Math.round(S.ecfK/DOT);
+  const rate=d=>snap?1e9:Math.min(6,Math.max(1,Math.ceil(Math.abs(d)/8)));
+  let dI=tI-countIn('I');
+  if(dI<0){let n=Math.min(rate(dI),-dI);const src=settled('I');
+    for(let i=0;i<n&&src.length;i++){const d=src.splice(Math.floor(rnd()*src.length),1)[0];
+      const via=memRoute==='lysis'?[MX,clamp(d.slot.y,TOP+10,BOT-10)]:CHAN;fly(d,'E',via);}}
+  else if(dI>0){let n=Math.min(rate(dI),dI);const src=settled('E');
+    for(let i=0;i<n;i++){if(src.length){const d=src.splice(Math.floor(rnd()*src.length),1)[0];fly(d,'I',PUMP);}
+      else{const o=OUT[outRoute==='kidney'||outRoute==='gi'||outRoute==='dialysis'?'intake':outRoute]||OUT.intake;const d=mkDot('I',null);d.fly={pts:[[o[0]+10,o[1]],[o[0]+10,o[1]]],k:1,dest:'I',cur:[o[0]+10,o[1]]};fly(d,'I',PUMP);}}}
+  let dE=tE-countIn('E');
+  if(dE>0){let n=Math.min(rate(dE),dE);const o=OUT.intake;
+    for(let i=0;i<n;i++){const d=mkDot('E',null);d.fly={pts:[[o[0]+12,o[1]]],k:1,dest:'E',cur:[o[0]+12,o[1]+(rnd()-.5)*10]};fly(d,'E',[EDGE,o[1]]);}}
+  else if(dE<0){let n=Math.min(rate(dE),-dE);const src=settled('E');const o=OUT[outRoute]||OUT.kidney;
+    for(let i=0;i<n&&src.length;i++){const d=src.splice(Math.floor(rnd()*src.length),1)[0];fly(d,'out',[EDGE,o[1]],[o[0]+14,o[1]+(rnd()-.5)*12]);}}
+  if(snap){for(const d of dots.slice()){if(d.fly)land(d);}}
+}
+function land(d){const f=d.fly;d.fly=null;if(f.dest==='out'){d.e.remove();dots=dots.filter(x=>x!==d);return;}
+  d.comp=f.dest;if(!d.slot){d.e.remove();dots=dots.filter(x=>x!==d);return;}d.e.setAttribute('cx',d.slot.x);d.e.setAttribute('cy',d.slot.y);d.e.setAttribute('opacity',1);dotL.appendChild(d.e);}
+function stepDots(){
+  for(const d of dots.slice()){
+    if(d.fly){const f=d.fly;f.k=Math.min(1,f.k+1/34);const e=ease(f.k);const n=f.pts.length-1;
+      const seg=Math.min(n-1,Math.floor(e*n)),lt=e*n-seg;const a=f.pts[seg],b=f.pts[seg+1]||a;
+      const x=a[0]+(b[0]-a[0])*lt,y=a[1]+(b[1]-a[1])*lt;f.cur=[x,y];
+      d.e.setAttribute('cx',x.toFixed(1));d.e.setAttribute('cy',y.toFixed(1));
+      if(f.dest==='out')d.e.setAttribute('opacity',(1-Math.max(0,(e-.6)/.4)).toFixed(2));
+      if(f.k>=1)land(d);}
+    else if(d.comp==='E'&&!RM.matches){d.jx=clamp(d.jx+(rnd()-.5)*.6,-3,3);d.jy=clamp(d.jy+(rnd()-.5)*.6,-3,3);
+      d.e.setAttribute('cx',(d.slot.x+d.jx).toFixed(1));d.e.setAttribute('cy',(d.slot.y+d.jy).toFixed(1));}
+  }
+}
+function seedDots(){for(let i=0;i<Math.round(BASE.icfK/DOT);i++)mkDot('I',takeSlot(ISL));for(let i=0;i<Math.round(BASE.ecfK/DOT);i++)mkDot('E',takeSlot(ESL));}
+
+// ---------- gauge ----------
+const gauge=document.getElementById('gauge');
+const GX=v=>40+(v+95)/55*640;
+el('line',{x1:GX(-95),y1:38,x2:GX(-40),y2:38,stroke:'var(--muted)','stroke-width':1.5},gauge);
+for(const v of [-90,-80,-70,-60,-50,-40]){el('line',{x1:GX(v),y1:34,x2:GX(v),y2:42,stroke:'var(--muted)'},gauge);
+  const t=el('text',{x:GX(v),y:62,'text-anchor':'middle','font-size':12,fill:'var(--muted)'},gauge);t.textContent=minus(v)+' mV';}
+const gapR=el('rect',{y:33,height:10,fill:'var(--hi)',opacity:.35},gauge);
+const restM=el('path',{fill:'var(--kdot)'},gauge), restT=el('text',{y:16,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'var(--kdot)',class:'halo'},gauge);
+const thrM=el('path',{fill:'var(--ink)'},gauge), thrT=el('text',{y:16,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'var(--ink)',class:'halo'},gauge);
+function drawGauge(){
+  const k=serumOf(S), rest=emOf(k), thr=S.ca?Math.max(-55,rest+15):-55, gap=thr-rest;
+  const xr=GX(clamp(rest,-95,-40)), xt=GX(clamp(thr,-95,-40));
+  restM.setAttribute('d',`M${xr} 30 l-6 -8 h12 z`);thrM.setAttribute('d',`M${xt} 30 l-6 -8 h12 z`);
+  gapR.setAttribute('x',Math.min(xr,xt));gapR.setAttribute('width',Math.abs(xt-xr));
+  let rx=xr,tx=xt; if(Math.abs(tx-rx)<150){const m=(rx+tx)/2;rx=m-75;tx=m+75;}
+  restT.setAttribute('x',clamp(rx,60,660));restT.textContent='Rest '+minus(Math.round(rest));
+  thrT.setAttribute('x',clamp(tx,60,660));thrT.textContent=(S.ca?'Threshold (Ca²⁺) ':'Threshold ')+minus(Math.round(thr));
+  return gap;
+}
+
+// ---------- ECG ----------
+const ecg=document.getElementById('ecg');
+const EH=160, BASEY=92, PXS=240, PXMV=62;
+(function grid(){
+  for(let x=0;x<=720;x+=9.6){el('line',{x1:x,y1:0,x2:x,y2:EH,stroke:Math.round(x/9.6)%5===0?'var(--gridb)':'var(--grid)','stroke-width':Math.round(x/9.6)%5===0?1:.6},ecg);}
+  for(let y=BASEY%9.6;y<=EH;y+=9.6){const big=Math.abs(((y-BASEY)/9.6)%5)<.01;el('line',{x1:0,y1:y,x2:720,y2:y,stroke:big?'var(--gridb)':'var(--grid)','stroke-width':big?1:.6},ecg);}
+})();
+const ecgP=el('path',{fill:'none',stroke:'var(--trace)','stroke-width':2,'stroke-linejoin':'round'},ecg);
+const sweep=el('rect',{x:0,y:0,width:18,height:EH,fill:'var(--panel)',opacity:.85},ecg);
+const ecgLab=el('text',{x:8,y:16,'font-size':12,'font-weight':700,fill:'var(--ink)',class:'halo'},ecg);
+const g=(x,m,s)=>Math.exp(-0.5*((x-m)/s)*((x-m)/s));
+function ecgParams(K,ca){
+  const kc=ca?Math.min(K,6.3):K;
+  const tp=clamp((K-5.5)/1.5), lo=clamp((3.5-K)/1.5);
+  return {
+    pAmp:0.12*clamp(1-(kc-6.5)/1.5), PR:0.16+0.10*clamp((kc-6.5)/1.5), qd:0.08+0.12*clamp((kc-7)/1.5),
+    tAmp:K>=3.5?0.28+0.6*tp:0.28*(1-lo)-0.05*clamp((2.2-K)/0.5), tSig:0.055-0.027*tp, tShift:-0.03*tp,
+    uAmp:0.02+0.22*lo, st:-0.09*clamp((3.3-K)/1.0), sine:clamp((kc-8.5)/1.0)
+  };
+}
+function ecgY(t,p){
+  const RR=0.8; let y=0;
+  for(let n=-1;n<5;n++){const q0=0.3+n*RR, x=t-q0; if(x<-0.45||x>0.75)continue;
+    y+=p.pAmp*g(x,-p.PR+0.05,0.025);
+    y+=-0.08*g(x,0.15*p.qd,0.06*p.qd);
+    y+=(1.0-0.35*(p.qd-0.08)/0.12)*g(x,0.45*p.qd,0.12*p.qd);
+    y+=-0.25*(1+1.5*(p.qd-0.08)/0.12)*g(x,0.8*p.qd,0.13*p.qd);
+    y+=p.st*g(x,p.qd+0.09,0.06);
+    const tc=p.qd+0.19+p.tShift; y+=p.tAmp*g(x,tc,p.tSig);
+    y+=p.uAmp*g(x,tc+0.18,0.045);
+  }
+  if(p.sine>0){const sv=0.7*Math.sin(2*Math.PI*(t-0.3-0.02)/RR+Math.PI/2);y=(1-p.sine)*y+p.sine*sv;}
+  return y;
+}
+let lastECG='';
+function drawECG(){
+  const K=serumOf(S), key=K.toFixed(2)+(S.ca?'c':'');
+  if(key===lastECG)return; lastECG=key;
+  const p=ecgParams(K,S.ca); let d='';
+  for(let i=0;i<=1500;i++){const t=i*0.002;const y=BASEY-ecgY(t,p)*PXMV;d+=(i?'L':'M')+(t*PXS).toFixed(1)+' '+y.toFixed(1);}
+  ecgP.setAttribute('d',d);
+  ecgLab.textContent='K⁺ '+K.toFixed(1)+' mEq/L'+(S.ca?' · calcium given':'');
+  const f=[];
+  if(K>=5.5)f.push('Peaked, narrow T waves; QT a bit shorter');
+  if(K>=6.5&&!S.ca)f.push('PR longer, P waves flattening');
+  if(K>=7.0&&!S.ca)f.push('QRS widening');
+  if(K>=8.5&&!S.ca)f.push('Sine wave: QRS merges into T, arrest risk (VF, asystole)');
+  if(K>=6.5&&S.ca)f.push('Calcium has eased the conduction changes, but K⁺ is still high');
+  if(K<=3.4)f.push('Flattened T waves');
+  if(K<=3.2)f.push('ST depression');
+  if(K<=3.0)f.push('Prominent U waves');
+  document.getElementById('ecgFeat').innerHTML=f.length?'<b>'+(K>=5.5?'Hyperkalemia':'Hypokalemia')+':</b> '+f.join(' → '):'<b>No clear K⁺ changes</b> on this strip.';
+}
+function ecgClass(K){return K>=5.5?'hyper':K<=3.4?'hypo':'none';}
+
+// ---------- readouts ----------
+const $=id=>document.getElementById(id);
+function readouts(){
+  const K=serumOf(S), tot=S.icfK+S.ecfK, ic=S.icfK/ICFV;
+  $('rK').textContent=K.toFixed(1);
+  const st=K<3.5?'low (hypokalemia)':K>5?'high (hyperkalemia)':'normal';
+  $('rKs').innerHTML='mEq/L · '+st; $('rK').style.color=K<3.5?'var(--lo)':K>5?'var(--hi)':'var(--ink)';
+  $('rT').textContent=fmt(tot); const dp=(tot-T0)/T0*100;
+  $('rTs').textContent='mEq · '+(Math.abs(tot-T0)<4?'unchanged':minus((dp>0?'+':'')+dp.toFixed(1))+'%');
+  $('rI').textContent=ic.toFixed(0); $('rIs').textContent='mEq/L · '+(S.icfK/tot*100).toFixed(1)+'% of total';
+  const gap=drawGauge();
+  $('rM').textContent=minus(Math.round(emOf(K)));
+  $('rMs').textContent='mV · '+(gap<=1?'at threshold':Math.round(gap)+' mV below threshold');
+  ecfBig.textContent=K.toFixed(1)+' mEq/L'; ecfSmall.textContent=fmt(S.ecfK)+' mEq';
+  icfStat.textContent='K⁺ '+ic.toFixed(0)+' mEq/L · '+fmt(S.icfK)+' mEq';
+  ecfStat.textContent=fmt(S.ecfK)+' mEq';
+  drawECG();
+}
+
+// ---------- animation ----------
+let S={icfK:BASE.icfK,ecfK:BASE.ecfK,ca:false}, pumpMode=null, anim=null, rotA=0, lastRun=null;
+const phase=$('phase');
+function applyStep(st,from){
+  const to={icfK:from.icfK,ecfK:from.ecfK,ca:from.ca};
+  if(st.type==='shift'){to.ecfK+=st.amt;to.icfK-=st.amt;}
+  else if(st.type==='bal'){to.ecfK+=st.frac*st.amt;to.icfK+=(1-st.frac)*st.amt;}
+  else if(st.type==='ca'){to.ca=st.on;}
+  return to;
+}
+function arrowsFor(st){
+  if(!st)return {};
+  if(st.type==='shift')return {shift:Math.sign(st.amt),lysis:st.route==='lysis'};
+  if(st.type==='bal')return {bal:Math.sign(st.amt),route:st.route,shift:st.amt>0?-1:1};
+  if(st.type==='none'&&st.label)return {shift:-1,none:true,label:st.label};
+  return {};
+}
+function setPump(m){pumpMode=m;xMark.setAttribute('opacity',m==='block'?1:0);
+  pumpNote.textContent=m==='fast'?'pump sped up':m==='slow'?'less pump drive':m==='block'?'pump blocked':'';
+  pumpNote.setAttribute('fill',m==='fast'?'var(--shift)':'var(--hi)');}
+function routeFor(st){memRoute=st&&st.route==='lysis'?'lysis':'chan';if(st&&st.type==='bal')outRoute=st.route;if(st&&st.route==='dialysis')dialysisSeen=true;}
+// run: steps from a start state; opts {fromBase, onDone, prefix}
+function run(steps,opts={}){
+  if(anim)anim=null;
+  const start=opts.fromBase?{icfK:BASE.icfK,ecfK:BASE.ecfK,ca:false}:{...S};
+  const segs=[];let cur=start;
+  for(const st of steps){const to=applyStep(st,cur);segs.push({st,from:cur,to});cur=to;}
+  const fin=cur;
+  if(RM.matches){S={...fin};const last=segs[segs.length-1];routeFor(last&&last.st);setPump(last&&last.st.pump||null);
+    setArrows(arrowsFor(last&&last.st));reconcile(true);readouts();
+    phase.innerHTML=segs.map((s,i)=>(segs.length>1?'<b>Step '+(i+1)+':</b> ':'')+s.st.cap).join('<br>');
+    opts.onDone&&opts.onDone(fin);return;}
+  const pre={...S}, far=Math.abs(pre.icfK-start.icfK)+Math.abs(pre.ecfK-start.ecfK)>2||pre.ca!==start.ca;
+  const TR=far?900:0, DUR=2600, GAP=900, SEG=DUR+GAP;
+  const t0=performance.now();
+  anim={tick(now){
+    let t=now-t0;
+    if(t<TR){const k=ease(t/TR);S={icfK:pre.icfK+(start.icfK-pre.icfK)*k,ecfK:pre.ecfK+(start.ecfK-pre.ecfK)*k,ca:start.ca};
+      memRoute='chan';outRoute='kidney';setPump(null);setArrows({});phase.innerHTML='<i>Back to the starting state…</i>';return;}
+    t-=TR;
+    if(t>=segs.length*SEG-GAP){S={...fin};anim=null;opts.onDone&&opts.onDone(fin);return;}
+    const i=Math.min(segs.length-1,Math.floor(t/SEG)), s=segs[i], k=ease(clamp((t-i*SEG)/DUR));
+    S={icfK:s.from.icfK+(s.to.icfK-s.from.icfK)*k,ecfK:s.from.ecfK+(s.to.ecfK-s.from.ecfK)*k,ca:k>0.3?s.to.ca:s.from.ca};
+    routeFor(s.st);setPump(s.st.pump||null);setArrows(arrowsFor(s.st));
+    phase.innerHTML=(opts.prefix||'')+(segs.length>1?'<b>Step '+(i+1)+'/'+segs.length+' ·</b> ':'')+s.st.cap;
+  }};
+}
+let lastFrame=0;
+function loop(now){
+  if(anim)anim.tick(now);
+  reconcile(false); stepDots(); readouts();
+  if(!RM.matches){const sp=pumpMode==='fast'?7:pumpMode==='slow'?0.7:pumpMode==='block'?0:2;rotA=(rotA+sp)%360;rot.setAttribute('transform','rotate('+rotA.toFixed(0)+')');
+    const sx=((now/1000)%3)*PXS;sweep.setAttribute('x',sx.toFixed(1));} else sweep.setAttribute('opacity',0);
+  requestAnimationFrame(loop);
+}
+
+// ---------- info card ----------
+const info=$('info');
+function showInfo(id){
+  const p=P[id], kt=KTAG[p.kind];
+  const fin=p.steps.reduce((s,st)=>applyStep(st,s),{icfK:BASE.icfK,ecfK:BASE.ecfK,ca:false});
+  const K=serumOf(fin), dT=fin.icfK+fin.ecfK-T0;
+  info.innerHTML=`<span class="tag" style="background:${kt[1]}">${kt[0]}</span><span class="note">${kt[2]}</span>
+  <h2>${p.name}</h2><div>${p.q}</div>
+  <dl><dt>Ends at</dt><dd>Serum K⁺ ${K.toFixed(1)} mEq/L · total body K⁺ ${Math.abs(dT)<4?'unchanged':(dT>0?'up ':'down ')+fmt(Math.abs(dT))+' mEq'}</dd>
+  <dt>Mechanism</dt><dd>${p.steps.map(s=>s.cap).join(' ')}</dd><dt>Pearl</dt><dd>${p.pearl}</dd></dl>`;
+}
+
+// ---------- scenarios tab ----------
+let selP='c1';
+function buildPresets(){
+  const rows={shift:$('qShift'),bal:$('qBal'),case:$('qCase')};
+  for(const id in P){const b=document.createElement('button');b.textContent=P[id].name;b.dataset.p=id;b.onclick=()=>playPreset(id,true);rows[P[id].g].appendChild(b);}
+}
+function playPreset(id,scroll){
+  selP=id;document.querySelectorAll('.quick button[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===id));
+  showInfo(id);run(P[id].steps,{fromBase:true});
+  if(scroll&&innerWidth<900)$('stage').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'});
+}
+
+// ---------- build your own ----------
+const sS=$('sShift'), sB=$('sBal');
+function buildApply(){
+  const sh=+sS.value, b=+sB.value, frac=b<0?LF:GF;
+  $('sShiftV').textContent=sh===0?'0':(sh<0?minus(sh)+' mEq into cells':'+'+sh+' mEq out of cells');
+  $('sBalV').textContent=b===0?'0':(b<0?minus(b)+' mEq lost':'+'+b+' mEq gained');
+  anim=null;
+  S={icfK:BASE.icfK-sh+(1-frac)*b,ecfK:BASE.ecfK+sh+frac*b,ca:false};
+  memRoute='chan';outRoute=b<0?'kidney':'intake';setPump(null);
+  setArrows({shift:sh?Math.sign(sh):(b?(b>0?-1:1):0),bal:b?Math.sign(b):0,route:outRoute});
+  const pct=Math.abs(sh)/BASE.icfK*100;
+  phase.innerHTML=(sh?`Shift: ${Math.abs(sh)} mEq (${pct.toFixed(1)}% of cell K⁺) moved ${sh>0?'out of':'into'} cells → serum ${sh>0?'up':'down'} ${(Math.abs(sh)/ECFV).toFixed(1)} mEq/L, total unchanged. `:'')+
+    (b?`Balance: ${Math.abs(b)} mEq ${b>0?'gained':'lost'}; cells absorb ${b>0?'about 80% of it':'about 95% of it'} → serum ${b>0?'up':'down'} ${(Math.abs(frac*b)/ECFV).toFixed(1)} mEq/L, total ${b>0?'up':'down'} ${Math.abs(b)} mEq.`:'')||'Move a slider.';
+  if(RM.matches)reconcile(true);
+}
+sS.oninput=sB.oninput=buildApply;
+$('bReset').onclick=()=>{sS.value=0;sB.value=0;buildApply();};
+
+// ---------- treat ----------
+const PATIENT=[{type:'bal',amt:238,frac:GF,route:'intake',cap:''}];
+const TX={
+ ca:{grp:1,name:'IV calcium (gluconate or chloride)',onset:'1 to 3 min · lasts 30 to 60 min',acts:'membrane',
+   step:()=>({type:'ca',on:true,cap:'Calcium raises the threshold potential, restoring the gap between resting potential and threshold → the heart is protected within minutes. Look at the readout: serum K⁺ has not moved. Calcium does <b>not</b> lower K⁺.'})},
+ ins:{grp:2,name:'Insulin + glucose',onset:'10 to 20 min · peaks 30 to 60 min · lasts 4 to 6 h',shift:-11.2,
+   step:()=>({type:'shift',amt:-11.2,pump:'fast',cap:'Insulin (glucose alongside so the patient does not become hypoglycemic) switches on the Na⁺/K⁺-ATPase → K⁺ pumped <b>into cells</b> → serum falls about 0.6 to 1 mEq/L. The fastest way to lower serum K⁺, but total body K⁺ is unchanged.'})},
+ b2:{grp:2,name:'β2 agonist (nebulized albuterol)',onset:'about 30 min · lasts about 2 h',shift:-8.4,
+   step:()=>({type:'shift',amt:-8.4,pump:'fast',cap:'Albuterol stimulates β2 receptors → the pump speeds up → K⁺ <b>into cells</b> → serum falls about 0.5 to 1 mEq/L, adding to insulin.'})},
+ bic:{grp:2,name:'Sodium bicarbonate',onset:'slow, modest · only when acidotic',shift:-4.2,
+   step:()=>$('cAcid').checked?{type:'shift',amt:-4.2,cap:'Bicarbonate corrects the acidosis → H⁺ leaves cells and K⁺ moves <b>in</b> → a modest fall.'}
+     :{type:'none',cap:'No acidosis to correct, so bicarbonate barely moves K⁺. Save it for the acidotic patient.',noshift:true}},
+ loop:{grp:3,name:'Loop diuretic',onset:'hours · needs urine output',
+   step:()=>$('cUrine').checked?{type:'bal',amt:-140,frac:LF,route:'kidney',cap:'A loop diuretic sends more Na⁺ and flow to the collecting duct → more K⁺ secreted through ROMK and BK → K⁺ <b>leaves the body</b> in urine. Total body K⁺ falls.'}
+     :{type:'none',cap:'No urine, so a diuretic cannot remove K⁺. This patient needs dialysis.'}},
+ bind:{grp:3,name:'K⁺ binder (patiromer, sodium zirconium cyclosilicate, sodium polystyrene sulfonate)',onset:'about 1 h (zirconium) to several hours (patiromer, polystyrene)',
+   step:()=>({type:'bal',amt:-168,frac:LF,route:'gi',cap:'The binder trades its own cation for K⁺ in the gut → more K⁺ <b>lost in stool</b>. Total body K⁺ falls.'})},
+ dial:{grp:3,name:'Dialysis',onset:'works within minutes of starting · for anuric or refractory cases',
+   step:()=>({type:'bal',amt:-200,frac:0.14,route:'dialysis',cap:'Dialysis pulls K⁺ straight out of the blood, faster than cells can refill the ECF → the biggest, most reliable drop. Some K⁺ comes back out of cells afterward (rebound).'})}
+};
+let given={}, activeShift=0, rebound=0, tLog=[];
+function txButtons(){
+  for(const g of [1,2,3])$('tx'+g).innerHTML='';
+  for(const id in TX){const t=TX[id];const b=document.createElement('button');b.className='tx';b.id='tx_'+id;
+    b.innerHTML=`<b>${t.name}</b><span>${t.onset}</span>`;b.onclick=()=>giveTx(id);$('tx'+t.grp).appendChild(b);}
+}
+function refreshTx(){for(const id in TX){const b=$('tx_'+id);b.disabled=!!given[id];b.classList.toggle('given',!!given[id]);}
+  $('tLog').innerHTML=tLog.map(x=>'<li>'+x+'</li>').join('');}
+function resetPatient(){
+  given={};activeShift=0;rebound=0;tLog=[];dialysisSeen=false;refreshTx();
+  run(PATIENT,{fromBase:true,onDone:()=>{phase.innerHTML='Patient ready: K⁺ 7.4 with peaked T waves and early QRS widening. In the order the slides teach: stabilize, shift, remove.';}});
+  info.innerHTML=`<h2>Treat hyperkalemia</h2><div>Three jobs, three places on the diagram. <b>Stabilize</b> acts on the membrane (gauge), not on K⁺. <b>Shift</b> moves K⁺ across the cell membrane through the pump: fast, but temporary, and total body K⁺ does not change. <b>Remove</b> moves K⁺ across the body's edge: slower, but the only step that lowers total body K⁺.</div>
+  <div class="whybox">Press <b>4 to 6 hours later</b> after shifting K⁺ in: the drugs wear off and K⁺ comes back out of cells unless something removed it.</div>`;
+}
+function giveTx(id){
+  if(anim)return;
+  const t=TX[id], st=t.step(); given[id]=true;
+  let pre='';
+  if(id!=='ca'&&!S.ca&&serumOf(S)>=6.5&&!given.ca)pre='<i>Note: with ECG changes, calcium usually goes first to protect the heart.</i> ';
+  if(st.type==='shift')activeShift+=st.amt;
+  if(id==='dial')rebound+=0.3*0.14*200;
+  tLog.push(`<b>${t.name.split(' (')[0]}</b>: ${t.onset}`);refreshTx();
+  run([st],{prefix:pre});
+}
+$('tLater').onclick=()=>{
+  if(anim)return;
+  const steps=[];
+  if(activeShift<0)steps.push({type:'shift',amt:-activeShift,cap:'Hours later insulin, albuterol and bicarbonate wear off → the K⁺ they parked inside cells leaks back <b>out</b> → serum climbs again. Shifting buys time; it does not get rid of K⁺.'});
+  if(rebound>0)steps.push({type:'shift',amt:rebound,cap:'After dialysis, cells refill the ECF → some rebound.'});
+  if(S.ca)steps.push({type:'ca',on:false,cap:'Calcium\'s protection has faded too; it would need repeating if K⁺ is still high.'});
+  if(!steps.length){phase.innerHTML='Nothing given that wears off. Only removal changes total body K⁺.';return;}
+  activeShift=0;rebound=0;delete given.ca;delete given.ins;delete given.b2;delete given.bic;
+  tLog.push('<b>4 to 6 h later</b>: shifts and calcium wear off');refreshTx();
+  run(steps,{});
+};
+$('tReset').onclick=resetPatient;
+
+// ---------- quiz ----------
+const POOL=['insulin','beta2','nagma','lactic','insdef','rhabdo','acei','kspar','ckd','adrenal','diur','gi','hypomg','meal','c1','c1b','c2','c3','c4','c5','c6'];
+let qId=null, picks={}, score={right:0,total:0}, best=0, lastQ=[];
+try{best=+localStorage.getItem('physioviz-k-best')||0;}catch(e){}
+function answers(id){
+  const fin=P[id].steps.reduce((s,st)=>applyStep(st,s),{icfK:BASE.icfK,ecfK:BASE.ecfK,ca:false});
+  const dK=serumOf(fin)-4, dT=fin.icfK+fin.ecfK-T0;
+  return {serum:Math.abs(dK)<0.2?'none':dK>0?'up':'down', total:Math.abs(dT)<20?'none':dT>0?'up':'down', ecg:ecgClass(serumOf(fin)), K:serumOf(fin), dT};
+}
+function newQ(){
+  let c=POOL.filter(x=>!lastQ.includes(x)); qId=c[Math.floor(Math.random()*c.length)]; lastQ.push(qId); if(lastQ.length>6)lastQ.shift();
+  picks={}; $('qCaseBox').innerHTML='<b>Scenario</b>'+P[qId].q;
+  document.querySelectorAll('.picks button').forEach(b=>{b.classList.remove('on','ok','bad');b.disabled=false;});
+  $('qGo').disabled=true; $('qResult').innerHTML=''; drawScore();
+  anim=null; S={icfK:BASE.icfK,ecfK:BASE.ecfK,ca:false}; setArrows({}); setPump(null); memRoute='chan';
+  phase.innerHTML='Predict first: pick a direction for each, then play.';
+  info.innerHTML='<h2>Predict first</h2><div>Decide what happens to serum K⁺, total body K⁺ and the ECG before you watch. The trap is mixing up a shift (serum moves, total does not) with a balance change (total moves, serum moves much less).</div>';
+}
+function drawScore(){$('qScore').textContent=`Score: ${score.right} of ${score.total} answers · best run of perfect scenarios: ${best}`;}
+let streak=0;
+document.querySelectorAll('.picks').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+  row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); picks[row.dataset.q]=b.dataset.v;
+  $('qGo').disabled=Object.keys(picks).length<3;
+}));
+const WORD={up:'up',down:'down',none:'no change',hyper:'hyperkalemia changes',hypo:'hypokalemia changes'};
+$('qGo').onclick=()=>{
+  const a=answers(qId); $('qGo').disabled=true;
+  document.querySelectorAll('.picks button').forEach(b=>b.disabled=true);
+  run(P[qId].steps,{fromBase:true,onDone:()=>{
+    let n=0;const lines=[];
+    document.querySelectorAll('.picks').forEach(row=>{const q=row.dataset.q, ok=picks[q]===a[q]; if(ok)n++;
+      row.querySelectorAll('button').forEach(b=>{if(b.dataset.v===a[q])b.classList.add('ok');else if(b.dataset.v===picks[q])b.classList.add('bad');});
+      const nm={serum:'Serum K⁺',total:'Total body K⁺',ecg:'ECG'}[q];
+      lines.push(`<p>${ok?'✓':'✗'} <b>${nm}:</b> ${WORD[a[q]]}${ok?'':' (you picked '+WORD[picks[q]]+')'}</p>`);});
+    score.right+=n;score.total+=3; streak=n===3?streak+1:0; if(streak>best){best=streak;try{localStorage.setItem('physioviz-k-best',best);}catch(e){}}
+    $('qResult').innerHTML=`<p><b>${n} of 3.</b> Ends at serum K⁺ ${a.K.toFixed(1)}, total body K⁺ ${Math.abs(a.dT)<4?'unchanged':(a.dT>0?'+':'−')+fmt(Math.abs(a.dT))+' mEq'}.</p>`+lines.join('')+`<p class="note">${P[qId].pearl}</p>`;
+    showInfo(qId); drawScore();
+  }});
+};
+$('qNext').onclick=newQ;
+
+// ---------- tabs ----------
+let mode='scen';
+function setMode(m){
+  mode=m; const map={scen:'Scen',build:'Build',treat:'Treat',quiz:'Quiz'};
+  for(const k in map){$('tab'+map[k]).classList.toggle('on',k===m);$(k+'Pane').hidden=k!==m;}
+  $('play').hidden=$('replay').hidden=(m==='build'||m==='quiz'||m==='treat');
+  anim=null; dialysisSeen=false;
+  if(m==='scen')playPreset(selP,false);
+  if(m==='build'){info.innerHTML='<h2>Build your own</h2><div>Shift K⁺ across the membrane, or add and remove it from the body, and compare how far serum K⁺ moves for each mEq. A shift changes serum about 0.07 mEq/L per mEq moved; a loss from the body changes it about 0.004 mEq/L per mEq, because cells refill the ECF.</div>';buildApply();}
+  if(m==='treat'){txButtons();resetPatient();}
+  if(m==='quiz')newQ();
+}
+$('tabScen').onclick=()=>setMode('scen');$('tabBuild').onclick=()=>setMode('build');
+$('tabTreat').onclick=()=>setMode('treat');$('tabQuiz').onclick=()=>setMode('quiz');
+$('play').onclick=$('replay').onclick=()=>playPreset(selP,false);
+
+// theme
+(function(){
+  const root=document.documentElement, btn=$('theme');
+  const sys=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark=()=>root.dataset.theme?root.dataset.theme==='dark':sys();
+  try{const t=localStorage.getItem('physioviz-theme'); if(t) root.dataset.theme=t;}catch(e){}
+  const label=()=>btn.textContent=isDark()?'☀ Light':'☾ Dark';
+  btn.onclick=()=>{root.dataset.theme=isDark()?'light':'dark'; try{localStorage.setItem('physioviz-theme',root.dataset.theme);}catch(e){} label();};
+  label();
+})();
+
+buildPresets(); seedDots(); readouts();
+document.querySelector('.quick button[data-p="c1"]').classList.add('on'); showInfo('c1');
+phase.innerHTML='Pick a scenario, or press Play to run Case 1.';
+requestAnimationFrame(loop);
+setTimeout(()=>playPreset('c1',false),500);
+// test hook
+window.__pv={P,answers,applyStep,BASE};
+})();
+</script>
+</body>
+</html>
